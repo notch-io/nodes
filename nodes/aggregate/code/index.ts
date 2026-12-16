@@ -4,7 +4,6 @@
  * @module @notch/nodes-base/aggregate
  */
 
-import type { INodeType } from "@notch/workflow";
 
 const aggregateNode: INodeType = {
   async execute() {

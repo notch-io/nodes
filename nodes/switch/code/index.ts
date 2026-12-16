@@ -4,7 +4,6 @@
  * @module @notch/nodes-base/switch
  */
 
-import type { INodeExecutionData, INodeType, JsonValue } from "@notch/workflow";
 
 const switchNode: INodeType = {
   async execute() {

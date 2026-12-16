@@ -5,8 +5,6 @@
  * @module @notch/nodes-base/exec
  */
 
-import { isAbsolute } from "node:path";
-import type { INodeExecutionData, INodeType } from "@notch/workflow";
 
 const execNode: INodeType = {
   async execute() {

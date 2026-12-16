@@ -5,7 +5,6 @@
  * @module @notch/nodes-base/executeWorkflow
  */
 
-import type { INodeExecutionData, INodeType } from "@notch/workflow";
 
 const executeWorkflowNode: INodeType = {
   async execute() {

@@ -5,7 +5,6 @@
  * @module @notch/nodes-base/manual
  */
 
-import type { INodeType, JsonObject } from "@notch/workflow";
 
 const manualNode: INodeType = {
   async trigger() {

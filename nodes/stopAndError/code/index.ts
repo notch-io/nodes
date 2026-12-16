@@ -4,7 +4,6 @@
  * @module @notch/nodes-base/stopAndError
  */
 
-import type { INodeType } from "@notch/workflow";
 
 const stopAndErrorNode: INodeType = {
   async execute() {

@@ -5,7 +5,6 @@
  * @module @notch/nodes-base/compareDatasets
  */
 
-import type { INodeExecutionData, INodeType } from "@notch/workflow";
 
 const compareDatasetsNode: INodeType = {
   async execute() {

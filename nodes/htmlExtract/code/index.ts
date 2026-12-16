@@ -5,7 +5,6 @@
  * @module @notch/nodes-base/htmlExtract
  */
 
-import type { INodeExecutionData, INodeType } from "@notch/workflow";
 
 const htmlExtractNode: INodeType = {
   async execute() {

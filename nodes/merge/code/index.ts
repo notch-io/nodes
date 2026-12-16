@@ -4,7 +4,6 @@
  * @module @notch/nodes-base/merge
  */
 
-import type { INodeExecutionData, INodeType } from "@notch/workflow";
 
 const mergeNode: INodeType = {
   async execute() {

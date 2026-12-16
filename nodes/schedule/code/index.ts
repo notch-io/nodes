@@ -5,7 +5,6 @@
  * @module @notch/nodes-base/schedule
  */
 
-import type { INodeType } from "@notch/workflow";
 
 /** Parsed 5-field cron schedule. */
 export interface IParsedCron {

@@ -4,15 +4,6 @@
  * @module @notch/nodes-base/files
  */
 
-import { appendFile, mkdir } from "node:fs/promises";
-import { basename, dirname, isAbsolute } from "node:path";
-import type {
-  IBinaryJson,
-  INodeExecutionData,
-  INodeType,
-  JsonObject,
-  JsonValue,
-} from "@notch/workflow";
 
 const filesNode: INodeType = {
   async execute() {

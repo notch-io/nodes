@@ -5,7 +5,6 @@
  * @module @notch/nodes-base/if
  */
 
-import type { INodeExecutionData, INodeType } from "@notch/workflow";
 
 const ifNode: INodeType = {
   async execute() {

@@ -5,13 +5,6 @@
  * @module @notch/nodes-base/removeDuplicates
  */
 
-import { mkdir } from "node:fs/promises";
-import { dirname, isAbsolute } from "node:path";
-import type {
-  INodeExecutionData,
-  INodeType,
-  JsonObject,
-} from "@notch/workflow";
 
 const removeDuplicatesNode: INodeType = {
   async execute() {

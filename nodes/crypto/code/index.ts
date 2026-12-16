@@ -4,7 +4,6 @@
  * @module @notch/nodes-base/crypto
  */
 
-import type { INodeExecutionData, INodeType } from "@notch/workflow";
 
 const cryptoNode: INodeType = {
   async execute() {

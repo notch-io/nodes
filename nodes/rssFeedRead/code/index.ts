@@ -5,7 +5,6 @@
  * @module @notch/nodes-base/rssFeedRead
  */
 
-import type { INodeExecutionData, INodeType } from "@notch/workflow";
 
 const rssFeedReadNode: INodeType = {
   async execute() {

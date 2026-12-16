@@ -4,7 +4,6 @@
  * @module @notch/nodes-base/filter
  */
 
-import type { INodeExecutionData, INodeType } from "@notch/workflow";
 
 const filterNode: INodeType = {
   async execute() {

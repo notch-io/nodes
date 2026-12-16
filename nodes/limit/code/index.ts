@@ -4,7 +4,6 @@
  * @module @notch/nodes-base/limit
  */
 
-import type { INodeType } from "@notch/workflow";
 
 const limitNode: INodeType = {
   async execute() {

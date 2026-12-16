@@ -6,12 +6,6 @@
  * @module @notch/nodes-base/httpRequest
  */
 
-import type {
-  INodeExecutionData,
-  INodeType,
-  JsonObject,
-  JsonValue,
-} from "@notch/workflow";
 
 interface TransientHttpError extends Error {
   code?: number | string;

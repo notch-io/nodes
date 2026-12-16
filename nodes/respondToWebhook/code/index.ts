@@ -4,7 +4,6 @@
  * @module @notch/nodes-base/respondToWebhook
  */
 
-import type { INodeType, JsonValue } from "@notch/workflow";
 
 const respondToWebhookNode: INodeType = {
   async execute() {

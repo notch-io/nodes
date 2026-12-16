@@ -4,11 +4,6 @@
  * @module @notch/nodes-base/sort
  */
 
-import type {
-  INodeExecutionData,
-  INodeType,
-  JsonObject,
-} from "@notch/workflow";
 
 const sortNode: INodeType = {
   async execute() {

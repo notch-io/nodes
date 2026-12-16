@@ -4,7 +4,6 @@
  * @module @notch/nodes-base/wait
  */
 
-import type { INodeType } from "@notch/workflow";
 
 const waitNode: INodeType = {
   async execute() {

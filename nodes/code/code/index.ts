@@ -6,11 +6,6 @@
  * @module @notch/nodes-base/code
  */
 
-import type {
-  INodeExecutionData,
-  INodeType,
-  JsonObject,
-} from "@notch/workflow";
 
 const codeNode: INodeType = {
   async execute() {

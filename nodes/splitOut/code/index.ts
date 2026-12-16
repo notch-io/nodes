@@ -4,11 +4,6 @@
  * @module @notch/nodes-base/splitOut
  */
 
-import type {
-  INodeExecutionData,
-  INodeType,
-  JsonObject,
-} from "@notch/workflow";
 
 const splitOutNode: INodeType = {
   async execute() {
