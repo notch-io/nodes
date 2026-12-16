@@ -6,6 +6,9 @@
  */
 
 
+import { mkdir } from "node:fs/promises";
+import { dirname, isAbsolute } from "node:path";
+
 const removeDuplicatesNode: INodeType = {
   async execute() {
     const items = this.getInputData(0);

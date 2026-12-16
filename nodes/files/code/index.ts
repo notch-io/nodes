@@ -5,6 +5,9 @@
  */
 
 
+import { appendFile, mkdir } from "node:fs/promises";
+import { basename, dirname, isAbsolute } from "node:path";
+
 const filesNode: INodeType = {
   async execute() {
     const items = this.getInputData(0);

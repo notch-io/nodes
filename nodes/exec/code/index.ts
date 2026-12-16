@@ -6,6 +6,8 @@
  */
 
 
+import { isAbsolute } from "node:path";
+
 const execNode: INodeType = {
   async execute() {
     const items = this.getInputData(0);
