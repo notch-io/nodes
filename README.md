@@ -27,16 +27,16 @@ Every node lives in `nodes/<name>/`, where `<name>` matches the `name` field in 
 
 ```text
 nodes/<name>/
-├── README.md        # Usage docs & copy-paste YAML example
+├── README.md        # Usage docs & copy-paste notch: 1 YAML example
 ├── LICENSE          # Apache-2.0 license
-├── action.yaml      # Declarative metadata, kind, ports, params, runs.main
+├── action.yaml      # Declarative v1 metadata (api: 1), kind, ports, params, runs.main
 └── code/
-    └── index.ts     # Default-exported INodeType implementation
+    └── index.ts     # Default-exported v1 Node implementation
 ```
 
 ## Contributing
 
-Want to add or improve a node? Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+Want to add or improve a node? Read [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md), and run `bun test` to verify conformance across all nodes.
 
 ## License
 
