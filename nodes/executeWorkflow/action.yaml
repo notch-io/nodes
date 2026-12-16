@@ -1,18 +1,22 @@
+apiVersion: 1
 name: executeWorkflow
+version: 1.0.0
 description: Compiles and runs another local workflow YAML file with recursion protection.
 kind: action
 inputs:
   - main
 outputs:
   - main
+capabilities:
+  - workflows
 params:
   workflowPath:
     type: path
     required: true
-    description: Absolute path to the sub-workflow YAML file.
+    description: Absolute or @workflow/... path to the sub-workflow YAML file.
   mode:
     type: enum
-    values:
+    options:
       - once
       - eachItem
     default: once

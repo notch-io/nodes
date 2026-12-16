@@ -1,55 +1,31 @@
-/**
- * `respondToWebhook` action node — sends a deferred HTTP response via `this.sendResponse()`.
- *
- * @module @notch/nodes-base/respondToWebhook
- */
+import type { JsonValue, Node } from "../../../notch-node.d.ts";
 
-
-const respondToWebhookNode: INodeType = {
-  async execute() {
-    const items = this.getInputData(0);
-    const respondWith = this.getNodeParameter<string>("respondWith", 0, "json");
-    const status = this.getNodeParameter<number>("responseCode", 0, 200);
-    const rawHeaders = this.getNodeParameter<Record<string, JsonValue>>(
+const respondToWebhookNode: Node = {
+  async run(ctx) {
+    const items = ctx.input();
+    const respondWith = (await ctx.param<string>("respondWith")) ?? "json";
+    const status = (await ctx.param<number>("responseCode")) ?? 200;
+    const headers = await ctx.param<Record<string, string> | undefined>(
       "responseHeaders",
-      0,
-      {},
     );
 
-    const headers: Record<string, string> = {};
-    for (const [k, v] of Object.entries(rawHeaders)) {
-      headers[k] = String(v);
+    let body: JsonValue = { ok: true };
+    if (respondWith === "json" || respondWith === "text") {
+      body = (await ctx.param<JsonValue>("responseBody")) ?? { ok: true };
+    } else if (respondWith === "firstItem") {
+      body = items[0]?.json ?? {};
+    } else if (respondWith === "allItems") {
+      body = items.map((i) => i.json);
+    } else if (respondWith === "noData") {
+      body = null;
     }
 
-    let body: JsonValue;
-    switch (respondWith) {
-      case "noData":
-        body = null;
-        break;
-      case "firstItem":
-        body = items[0]?.json ?? null;
-        break;
-      case "allItems":
-        body = items.map((item) => item.json);
-        break;
-      case "text":
-        body = String(this.getNodeParameter<JsonValue>("responseBody", 0, ""));
-        break;
-      case "json":
-      default:
-        body = this.getNodeParameter<JsonValue>("responseBody", 0, {
-          ok: true,
-        });
-        break;
-    }
-
-    this.sendResponse({
+    ctx.respond({
       status,
-      headers,
+      ...(headers ? { headers } : {}),
       body,
     });
-
-    return [items.map((item, idx) => ({ ...item, pairedItem: { item: idx } }))];
+    return [...items];
   },
 };
 

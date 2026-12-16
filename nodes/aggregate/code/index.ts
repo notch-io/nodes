@@ -1,33 +1,11 @@
-/**
- * `aggregate` action node — combines all incoming items into a single array item.
- *
- * @module @notch/nodes-base/aggregate
- */
+import type { Node } from "../../../notch-node.d.ts";
 
-
-const aggregateNode: INodeType = {
-  async execute() {
-    const items = this.getInputData(0);
-    const fieldName = this.getNodeParameter<string>(
-      "destinationFieldName",
-      0,
-      "data",
-    );
-
-    if (items.length === 0) {
-      return [[]];
-    }
-
-    return [
-      [
-        {
-          json: {
-            [fieldName]: items.map((item) => item.json),
-          },
-          pairedItem: { item: 0 },
-        },
-      ],
-    ];
+const aggregateNode: Node = {
+  async run(ctx) {
+    const items = ctx.input();
+    if (items.length === 0) return [];
+    const dest = (await ctx.param<string>("destinationFieldName")) ?? "data";
+    return [{ json: { [dest]: items.map((i) => i.json) } }];
   },
 };
 

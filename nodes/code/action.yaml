@@ -1,5 +1,7 @@
+apiVersion: 1
 name: code
-description: Executes custom JavaScript in an isolated Bun subprocess with a hard timeout.
+version: 1.0.0
+description: Executes user JavaScript inside a BUN_BE_BUN=1 subprocess via ctx.runJavaScript.
 kind: action
 inputs:
   - main
@@ -9,11 +11,6 @@ params:
   jsCode:
     type: string
     required: true
-    description: JavaScript body receiving `items` and returning items or JSON objects.
-  timeoutMs:
-    type: number
-    required: false
-    default: 5000
-    description: Hard subprocess timeout in milliseconds.
+    description: JavaScript body receiving `input` (array of items) and returning items or JSON objects.
 runs:
   main: code/index.ts

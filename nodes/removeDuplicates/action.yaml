@@ -1,15 +1,19 @@
+apiVersion: 1
 name: removeDuplicates
-description: Removes duplicate items within a batch or across executions using an optional state file.
-kind: router
+version: 1.0.0
+description: Removes duplicate items within a batch or across executions using engine-owned state.
+kind: action
 inputs:
   - main
 outputs:
   - kept
   - discarded
+capabilities:
+  - state
 params:
   operation:
     type: enum
-    values:
+    options:
       - currentInput
       - previousExecutions
       - clearHistory
@@ -19,14 +23,11 @@ params:
     type: string
     required: false
     description: Optional dot-path field to deduplicate on (defaults to full item JSON).
-  stateFile:
-    type: path
-    required: false
-    description: Absolute path to a JSON state file for previousExecutions persistence.
   historySize:
     type: number
     required: false
     default: 10000
-    description: Maximum number of keys retained in stateFile.
+    min: 1
+    description: Maximum number of keys retained in state.
 runs:
   main: code/index.ts

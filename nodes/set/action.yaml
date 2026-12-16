@@ -1,4 +1,6 @@
+apiVersion: 1
 name: set
+version: 1.0.0
 description: Assigns or reshapes JSON fields on each incoming item.
 kind: action
 inputs:

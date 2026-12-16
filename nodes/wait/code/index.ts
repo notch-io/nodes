@@ -1,35 +1,27 @@
-/**
- * `wait` action node — delays execution while cooperating with `AbortSignal`.
- *
- * @module @notch/nodes-base/wait
- */
+import type { Node } from "../../../notch-node.d.ts";
 
-
-const waitNode: INodeType = {
-  async execute() {
-    const durationMs = this.getNodeParameter<number>("durationMs", 0, 0);
-    const items = this.getInputData(0);
-    const signal = this.getAbortSignal();
-
+const waitNode: Node = {
+  async run(ctx) {
+    const items = ctx.input();
+    const durationMs = Math.max(0, await ctx.param<number>("durationMs"));
     if (durationMs > 0) {
       await new Promise<void>((resolve, reject) => {
-        if (signal.aborted) {
+        if (ctx.signal.aborted) {
           reject(new Error("Wait aborted"));
           return;
         }
         const timer = setTimeout(() => {
-          signal.removeEventListener("abort", onAbort);
+          ctx.signal.removeEventListener("abort", onAbort);
           resolve();
         }, durationMs);
         const onAbort = () => {
           clearTimeout(timer);
           reject(new Error("Wait aborted"));
         };
-        signal.addEventListener("abort", onAbort, { once: true });
+        ctx.signal.addEventListener("abort", onAbort, { once: true });
       });
     }
-
-    return [items.map((item, idx) => ({ ...item, pairedItem: { item: idx } }))];
+    return [...items];
   },
 };
 

@@ -1,51 +1,34 @@
-/**
- * `exec` action node — executes local commands via `Bun.spawn()` with
- * absolute `cwd` validation and `AbortSignal` timeout.
- *
- * @module @notch/nodes-base/exec
- */
+import type { Node } from "../../../notch-node.d.ts";
 
+const execNode: Node = {
+  async run(ctx) {
+    return ctx.each(async (_item, idx) => {
+      const command = await ctx.param<string>("command", idx);
+      const args = (await ctx.param<string[]>("args", idx)) ?? [];
+      const cwd = await ctx.param<string | undefined>("cwd", idx);
+      const allowNonZeroExit =
+        (await ctx.param<boolean>("allowNonZeroExit", idx)) ?? false;
 
-import { isAbsolute } from "node:path";
+      const res = await ctx.process.run([command, ...args], {
+        ...(cwd ? { cwd } : {}),
+      });
+      const stdout = new TextDecoder().decode(res.stdout);
+      const stderr = new TextDecoder().decode(res.stderr);
 
-const execNode: INodeType = {
-  async execute() {
-    const items = this.getInputData(0);
-    const results: INodeExecutionData[] = [];
-
-    for (let idx = 0; idx < items.length; idx++) {
-      const command = this.getNodeParameter<string>("command", idx);
-      const args = this.getNodeParameter<string[]>("args", idx, []);
-      const cwd = this.getNodeParameter<string>("cwd", idx, "");
-      const timeoutMs = this.getNodeParameter<number>("timeoutMs", idx, 15000);
-
-      if (cwd !== "" && !isAbsolute(cwd)) {
-        throw new Error(`exec: cwd must be an absolute path: "${cwd}"`);
+      if (res.exitCode !== 0 && !allowNonZeroExit) {
+        throw new Error(
+          `exec "${command}" exited with code ${res.exitCode}${stderr.trim() ? `: ${stderr.trim()}` : ""}`,
+        );
       }
 
-      const proc = Bun.spawn([command, ...args], {
-        ...(cwd !== "" ? { cwd } : {}),
-        stdout: "pipe",
-        stderr: "pipe",
-        signal: AbortSignal.any([
-          this.getAbortSignal(),
-          AbortSignal.timeout(timeoutMs),
-        ]),
-      });
-
-      const [exitCode, stdout, stderr] = await Promise.all([
-        proc.exited,
-        new Response(proc.stdout).text(),
-        new Response(proc.stderr).text(),
-      ]);
-
-      results.push({
-        json: { exitCode, stdout, stderr },
-        pairedItem: { item: idx },
-      });
-    }
-
-    return [results];
+      return {
+        json: {
+          exitCode: res.exitCode,
+          stdout,
+          stderr,
+        },
+      };
+    });
   },
 };
 

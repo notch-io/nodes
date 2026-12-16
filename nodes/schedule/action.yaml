@@ -1,4 +1,6 @@
+apiVersion: 1
 name: schedule
+version: 1.0.0
 description: Cron or interval trigger node for recurring background automations.
 kind: trigger
 inputs: []
@@ -12,11 +14,12 @@ params:
   timezone:
     type: string
     required: false
-    description: IANA timezone name for cron evaluation (e.g. "UTC" or "America/New_York"). Defaults to system timezone.
+    description: IANA timezone name for cron evaluation.
   intervalMs:
     type: number
     required: false
-    description: Interval in milliseconds between trigger emissions (when cron is omitted).
+    min: 1000
+    description: Interval in milliseconds between trigger emissions (>= 1000).
   emitOnStart:
     type: boolean
     required: false

@@ -1,36 +1,21 @@
-/**
- * `executeWorkflow` action node — invokes a local sub-workflow via
- * `this.executeSubWorkflow()` with recursion and depth guards.
- *
- * @module @notch/nodes-base/executeWorkflow
- */
+import type { Item, Node } from "../../../notch-node.d.ts";
 
-
-const executeWorkflowNode: INodeType = {
-  async execute() {
-    const items = this.getInputData(0);
-    const mode = this.getNodeParameter<string>("mode", 0, "once");
-
-    if (mode === "eachItem") {
-      const results: INodeExecutionData[] = [];
-      for (let idx = 0; idx < items.length; idx++) {
-        const workflowPath = this.getNodeParameter<string>("workflowPath", idx);
-        const subItems = await this.executeSubWorkflow(workflowPath, [
-          items[idx]!,
-        ]);
-        for (const subItem of subItems) {
-          results.push({
-            ...subItem,
-            pairedItem: { item: idx },
-          });
-        }
-      }
-      return [results];
+const executeWorkflowNode: Node = {
+  async run(ctx) {
+    const items = [...ctx.input()];
+    const mode = (await ctx.param<string>("mode")) ?? "once";
+    if (mode === "once") {
+      const workflowPath = await ctx.param<string>("workflowPath", 0);
+      return ctx.workflows.run(workflowPath, items);
     }
 
-    const workflowPath = this.getNodeParameter<string>("workflowPath", 0);
-    const subItems = await this.executeSubWorkflow(workflowPath, items);
-    return [subItems];
+    const out: Item[] = [];
+    for (let i = 0; i < items.length; i++) {
+      const workflowPath = await ctx.param<string>("workflowPath", i);
+      const res = await ctx.workflows.run(workflowPath, [items[i]!]);
+      out.push(...res);
+    }
+    return out;
   },
 };
 

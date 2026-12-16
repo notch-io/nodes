@@ -1,10 +1,14 @@
+apiVersion: 1
 name: exec
-description: Executes a local command via Bun.spawn with absolute cwd and timeout.
+version: 1.0.0
+description: Executes a local command via ctx.process.run with tree-kill and exit-code checks.
 kind: action
 inputs:
   - main
 outputs:
   - main
+capabilities:
+  - process
 params:
   command:
     type: string
@@ -19,10 +23,10 @@ params:
     type: path
     required: false
     description: Optional absolute working directory.
-  timeoutMs:
-    type: number
+  allowNonZeroExit:
+    type: boolean
     required: false
-    default: 15000
-    description: Maximum execution time in milliseconds.
+    default: false
+    description: When false, non-zero exit codes throw an error.
 runs:
   main: code/index.ts

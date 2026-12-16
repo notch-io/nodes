@@ -1,22 +1,12 @@
-/**
- * `stopAndError` action node — throws a structured error to halt the workflow.
- *
- * @module @notch/nodes-base/stopAndError
- */
+import type { Node, NodeErrorLike } from "../../../notch-node.d.ts";
 
-
-const stopAndErrorNode: INodeType = {
-  async execute() {
-    const message = this.getNodeParameter<string>(
-      "errorMessage",
-      0,
-      "Workflow stopped by stopAndError node",
-    );
-    const code = this.getNodeParameter<string>("errorCode", 0, "");
-    const err = new Error(message) as Error & { code?: string };
-    if (code) {
-      err.code = code;
-    }
+const stopAndErrorNode: Node = {
+  async run(ctx) {
+    const msg = await ctx.param<string>("errorMessage");
+    const code = await ctx.param<string | undefined>("errorCode");
+    const err = new Error(msg) as NodeErrorLike;
+    err.name = "NodeError";
+    if (code) err.code = code;
     throw err;
   },
 };

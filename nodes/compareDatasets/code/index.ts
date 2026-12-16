@@ -1,69 +1,43 @@
-/**
- * `compareDatasets` router node — partitions two inputs (`in0`, `in1`) into
- * `onlyInA` (0), `same` (1), `different` (2), and `onlyInB` (3).
- *
- * @module @notch/nodes-base/compareDatasets
- */
+import type { Item, Node } from "../../../notch-node.d.ts";
 
+const compareDatasetsNode: Node = {
+  async run(ctx) {
+    const aItems = ctx.input("in0");
+    const bItems = ctx.input("in1");
+    const matchField = await ctx.param<string>("matchField");
 
-const compareDatasetsNode: INodeType = {
-  async execute() {
-    const inA = this.getInputData(0);
-    const inB = this.getInputData(1);
-    const matchField = this.getNodeParameter<string>("matchField", 0);
-
-    const onlyInA: INodeExecutionData[] = [];
-    const same: INodeExecutionData[] = [];
-    const different: INodeExecutionData[] = [];
-    const onlyInB: INodeExecutionData[] = [];
-
-    const bMap = new Map<string, { item: INodeExecutionData; idx: number }>();
-    const matchedBIndices = new Set<number>();
-
-    for (let idx = 0; idx < inB.length; idx++) {
-      const item = inB[idx]!;
-      const keyVal = item.json[matchField];
-      if (keyVal !== undefined) {
-        bMap.set(JSON.stringify(keyVal), { item, idx });
-      }
+    const bByKey = new Map<string, { item: Item; matched: boolean }>();
+    for (const b of bItems) {
+      bByKey.set(String(b.json[matchField]), { item: b, matched: false });
     }
 
-    for (let idx = 0; idx < inA.length; idx++) {
-      const itemA = inA[idx]!;
-      const keyVal = itemA.json[matchField];
-      if (keyVal === undefined) {
-        onlyInA.push({ ...itemA, pairedItem: { item: idx, input: 0 } });
+    const onlyInA: Item[] = [];
+    const same: Item[] = [];
+    const different: Item[] = [];
+    const onlyInB: Item[] = [];
+
+    for (const a of aItems) {
+      const key = String(a.json[matchField]);
+      const match = bByKey.get(key);
+      if (!match) {
+        onlyInA.push(a);
         continue;
       }
-
-      const key = JSON.stringify(keyVal);
-      const matchB = bMap.get(key);
-      if (!matchB) {
-        onlyInA.push({ ...itemA, pairedItem: { item: idx, input: 0 } });
-        continue;
-      }
-
-      matchedBIndices.add(matchB.idx);
-      if (JSON.stringify(itemA.json) === JSON.stringify(matchB.item.json)) {
-        same.push({ ...itemA, pairedItem: { item: idx, input: 0 } });
+      match.matched = true;
+      if (JSON.stringify(a.json) === JSON.stringify(match.item.json)) {
+        same.push(a);
       } else {
-        different.push({
-          json: {
-            inputA: itemA.json,
-            inputB: matchB.item.json,
-          },
-          pairedItem: { item: idx, input: 0 },
-        });
+        different.push({ json: { a: a.json, b: match.item.json } });
       }
     }
 
-    for (let idx = 0; idx < inB.length; idx++) {
-      if (!matchedBIndices.has(idx)) {
-        onlyInB.push({ ...inB[idx]!, pairedItem: { item: idx, input: 1 } });
+    for (const entry of bByKey.values()) {
+      if (!entry.matched) {
+        onlyInB.push(entry.item);
       }
     }
 
-    return [onlyInA, same, different, onlyInB];
+    return { onlyInA, same, different, onlyInB };
   },
 };
 

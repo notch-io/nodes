@@ -1,72 +1,53 @@
-/**
- * `webhook` node — verifies incoming HTTP requests and emits request items.
- *
- * @module @notch/nodes-base/webhook
- */
+import type { JsonValue, Node } from "../../../notch-node.d.ts";
 
+const webhookNode: Node = {
+  async handle(ctx) {
+    const authType = (await ctx.param<string>("authType")) ?? "none";
+    const authHeader = ((await ctx.param<string>("authHeader")) ?? "x-webhook-secret").toLowerCase();
+    const secret = (await ctx.param<string | undefined>("secret")) ?? "";
+    const responseStatus = (await ctx.param<number>("responseStatus")) ?? 202;
 
-import { timingSafeEqual } from "node:crypto";
-
-function constantTimeEqual(a: string, b: string): boolean {
-  const hashA = new Bun.CryptoHasher("sha256").update(a).digest();
-  const hashB = new Bun.CryptoHasher("sha256").update(b).digest();
-  return timingSafeEqual(hashA, hashB);
-}
-
-const webhookNode: INodeType = {
-  async webhook() {
-    const authType = this.getNodeParameter<string>("authType", "none");
-    const authHeader = this.getNodeParameter<string>(
-      "authHeader",
-      "x-webhook-secret",
-    ).toLowerCase();
-    const secret = this.getNodeParameter<string>("secret", "");
-    const responseStatus = this.getNodeParameter<number>("responseStatus", 200);
-
-    const headers = this.getHeaderData();
-    const query = this.getQueryData();
-    const body = this.getBodyData();
-    const rawBody = this.getRawBody();
+    const { headers, query, rawBody } = ctx.request;
+    const body = ctx.request.json();
 
     if (authType !== "none") {
       if (!secret) {
         return {
-          webhookResponse: {
+          response: {
             status: 500,
             body: { ok: false, error: "Webhook secret is not configured" },
           },
         };
       }
 
-      if (
-        authType === "header" &&
-        !constantTimeEqual(headers[authHeader] ?? "", secret)
-      ) {
+      if (authType === "header" && !ctx.safeEqual(headers[authHeader] ?? "", secret)) {
         return {
-          webhookResponse: {
-            status: 401,
-            body: { ok: false, error: "Unauthorized" },
-          },
+          response: { status: 401, body: { ok: false, error: "Unauthorized" } },
         };
       }
 
       if (authType === "bearer") {
         const authValue = headers.authorization ?? "";
-        if (!constantTimeEqual(authValue, `Bearer ${secret}`)) {
+        if (!ctx.safeEqual(authValue, `Bearer ${secret}`)) {
           return {
-            webhookResponse: {
-              status: 401,
-              body: { ok: false, error: "Unauthorized" },
-            },
+            response: { status: 401, body: { ok: false, error: "Unauthorized" } },
           };
         }
       }
 
       if (authType === "hmac") {
         const sig = headers[authHeader] ?? "";
-        if (!sig || !this.verifyHmac(rawBody, sig, secret, "sha256")) {
+        const expectedHex = Array.from(
+          ctx.hmac("sha256", secret, rawBody),
+          (b) => b.toString(16).padStart(2, "0"),
+        ).join("");
+        const normalizedSig = sig
+          .replace(/^sha(?:256|512)=/i, "")
+          .trim()
+          .toLowerCase();
+        if (!sig || !ctx.safeEqual(expectedHex, normalizedSig)) {
           return {
-            webhookResponse: {
+            response: {
               status: 401,
               body: { ok: false, error: "Invalid HMAC signature" },
             },
@@ -89,18 +70,16 @@ const webhookNode: INodeType = {
     }
 
     return {
-      workflowData: [
-        [
-          {
-            json: {
-              headers: sanitizedHeaders as JsonValue,
-              query: query as JsonValue,
-              body,
-            },
+      items: [
+        {
+          json: {
+            headers: sanitizedHeaders as JsonValue,
+            query: query as JsonValue,
+            body,
           },
-        ],
+        },
       ],
-      webhookResponse: {
+      response: {
         status: responseStatus,
         body: { ok: true },
       },

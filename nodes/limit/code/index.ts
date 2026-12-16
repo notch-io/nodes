@@ -1,34 +1,17 @@
-/**
- * `limit` action node — slices items to `maxItems` from start or end.
- *
- * @module @notch/nodes-base/limit
- */
+import type { Node } from "../../../notch-node.d.ts";
 
-
-const limitNode: INodeType = {
-  async execute() {
-    const items = this.getInputData(0);
+const limitNode: Node = {
+  async run(ctx) {
+    const items = ctx.input();
     const maxItems = Math.max(
-      1,
-      this.getNodeParameter<number>("maxItems", 0, 1),
+      0,
+      Math.floor((await ctx.param<number>("maxItems")) ?? 1),
     );
-    const keep = this.getNodeParameter<string>("keep", 0, "firstItems");
-
-    const indexed = items.map((item, idx) => ({
-      ...item,
-      pairedItem: { item: idx },
-    }));
-
-    if (indexed.length <= maxItems) {
-      return [indexed];
-    }
-
-    const sliced =
-      keep === "lastItems"
-        ? indexed.slice(indexed.length - maxItems)
-        : indexed.slice(0, maxItems);
-
-    return [sliced];
+    const keep = (await ctx.param<string>("keep")) ?? "firstItems";
+    if (maxItems === 0 || items.length === 0) return [];
+    return keep === "lastItems"
+      ? items.slice(-maxItems)
+      : items.slice(0, maxItems);
   },
 };
 

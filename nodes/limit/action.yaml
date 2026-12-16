@@ -1,4 +1,6 @@
+apiVersion: 1
 name: limit
+version: 1.0.0
 description: Caps the number of items passed downstream from the start or end of the list.
 kind: action
 inputs:
@@ -10,10 +12,11 @@ params:
     type: number
     required: false
     default: 1
+    min: 0
     description: Maximum number of items to keep.
   keep:
     type: enum
-    values:
+    options:
       - firstItems
       - lastItems
     default: firstItems

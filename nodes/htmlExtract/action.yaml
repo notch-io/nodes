@@ -1,4 +1,6 @@
+apiVersion: 1
 name: htmlExtract
+version: 1.0.0
 description: Extracts text or attribute values from HTML using Bun's native HTMLRewriter.
 kind: action
 inputs:

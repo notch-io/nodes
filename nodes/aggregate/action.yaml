@@ -1,4 +1,6 @@
+apiVersion: 1
 name: aggregate
+version: 1.0.0
 description: Collects all incoming items into a single item containing an array field.
 kind: action
 inputs:

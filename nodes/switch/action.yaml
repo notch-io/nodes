@@ -1,21 +1,23 @@
+apiVersion: 1
 name: switch
-description: Multi-branch router matching a value against up to 3 cases plus fallback.
-kind: router
+version: 1.0.0
+description: Multi-branch router matching a value against dynamic case ports plus fallback.
+kind: action
 inputs:
   - main
 outputs:
-  - case0
-  - case1
-  - case2
-  - fallback
+  fromParam: cases
+  extra:
+    - fallback
 params:
   value:
     type: json
     required: true
     description: Value or expression to match against cases.
   cases:
-    type: json
+    type: string[]
     required: true
-    description: Array of up to 3 values to compare strictly against value.
+    static: true
+    description: Case names (and output port names) to match against value.
 runs:
   main: code/index.ts

@@ -1,19 +1,27 @@
+apiVersion: 1
 name: merge
-description: Merges items from two input ports via append or combineByPosition.
+version: 1.0.0
+description: Merges items from dynamic input ports via append or combineByPosition.
 kind: action
 inputs:
-  - in0
-  - in1
-requiredInputs: 1
-outputs:
-  - main
+  fromParam: inputNames
 params:
+  inputNames:
+    type: string[]
+    required: false
+    static: true
+    default:
+      - in0
+      - in1
+    description: Input port names to merge.
   mode:
     type: enum
-    values:
+    options:
       - append
       - combineByPosition
     default: append
-    description: How items from in0 and in1 are combined.
+    description: How items from inputs are combined.
+outputs:
+  - main
 runs:
   main: code/index.ts

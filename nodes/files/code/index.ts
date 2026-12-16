@@ -1,109 +1,64 @@
-/**
- * `files` action node — reads and writes local files as JSON, text, or inline `IBinaryJson`.
- *
- * @module @notch/nodes-base/files
- */
+import { appendFile, mkdir, rename } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import type { JsonValue, Node } from "../../../notch-node.d.ts";
 
+const filesNode: Node = {
+  async run(ctx) {
+    return ctx.each(async (item, idx) => {
+      const operation = (await ctx.param<string>("operation", idx)) ?? "read";
+      const filePath = await ctx.param<string>("filePath", idx);
+      const format = (await ctx.param<string>("format", idx)) ?? "auto";
+      const append = (await ctx.param<boolean>("append", idx)) ?? false;
 
-import { appendFile, mkdir } from "node:fs/promises";
-import { basename, dirname, isAbsolute } from "node:path";
-
-const filesNode: INodeType = {
-  async execute() {
-    const items = this.getInputData(0);
-    const out: INodeExecutionData[] = [];
-
-    for (let idx = 0; idx < items.length; idx++) {
-      const operation = this.getNodeParameter<string>("operation", idx, "read");
-      const filePath = this.getNodeParameter<string>("filePath", idx);
-      const format = this.getNodeParameter<string>("format", idx, "auto");
-      const append = this.getNodeParameter<boolean>("append", idx, false);
-
-      if (!isAbsolute(filePath)) {
-        throw new Error(`files: filePath must be absolute: "${filePath}"`);
-      }
-
-      if (operation === "write") {
-        const rawData = this.getNodeParameter<JsonValue>("data", idx, "");
-        await mkdir(dirname(filePath), { recursive: true });
-
-        let payload: string | Uint8Array;
-        if (isBinaryJson(rawData)) {
-          payload = this.fromBinaryJson(rawData);
-        } else if (typeof rawData === "string") {
-          payload = rawData;
-        } else {
-          payload = JSON.stringify(rawData, null, 2);
+      if (operation === "read") {
+        const file = Bun.file(filePath);
+        if (!(await file.exists())) {
+          throw new Error(`files: file does not exist: "${filePath}"`);
         }
-
-        if (append) {
-          await appendFile(filePath, payload);
-        } else {
-          await Bun.write(filePath, payload);
+        if (format === "binary") {
+          const bytes = await file.bytes();
+          const binRef = await ctx.binary.create(
+            bytes,
+            file.type || "application/octet-stream",
+            filePath.split(/[\\/]/).pop(),
+          );
+          return { json: { filePath }, binary: { data: binRef } };
         }
-
-        out.push({
-          json: {
-            filePath,
-            written: true,
-            bytes:
-              typeof payload === "string"
-                ? Buffer.byteLength(payload)
-                : payload.byteLength,
-          },
-          pairedItem: { item: idx },
-        });
-        continue;
+        const text = await file.text();
+        let data: JsonValue = text;
+        if (format === "json" || (format === "auto" && filePath.endsWith(".json"))) {
+          data = text ? (JSON.parse(text) as JsonValue) : null;
+        }
+        return { json: { filePath, data } };
       }
 
-      const file = Bun.file(filePath);
-      if (!(await file.exists())) {
-        throw new Error(`files: file not found: "${filePath}"`);
-      }
-
-      const isJsonExt = filePath.toLowerCase().endsWith(".json");
-      const useBinary = format === "binary";
-      const useJson = format === "json" || (format === "auto" && isJsonExt);
-
-      let resultJson: JsonObject;
-      if (useBinary) {
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const binary = this.toBinaryJson(
-          bytes,
-          file.type || "application/octet-stream",
-          basename(filePath),
-        );
-        resultJson = {
-          filePath,
-          size: bytes.byteLength,
-          binary: binary as unknown as JsonValue,
-        };
-      } else if (useJson) {
-        const parsed = (await file.json()) as JsonValue;
-        resultJson = { filePath, size: file.size, data: parsed };
+      // write operation
+      await mkdir(dirname(filePath), { recursive: true });
+      const binEntry = item.binary ? Object.values(item.binary)[0] : undefined;
+      let bytesToWrite: Uint8Array;
+      if (binEntry) {
+        bytesToWrite = await ctx.binary.read(binEntry);
       } else {
-        const content = await file.text();
-        resultJson = { filePath, size: file.size, content };
+        const data = await ctx.param<JsonValue>("data", idx);
+        const text =
+          typeof data === "string" ? data : JSON.stringify(data ?? null, null, 2);
+        bytesToWrite = new TextEncoder().encode(text);
       }
 
-      out.push({
-        json: resultJson,
-        pairedItem: { item: idx },
-      });
-    }
+      if (append) {
+        await appendFile(filePath, bytesToWrite);
+      } else {
+        const tmp = join(
+          dirname(filePath),
+          `.tmp-notch-${process.pid}-${Date.now()}`,
+        );
+        await Bun.write(tmp, bytesToWrite);
+        await rename(tmp, filePath);
+      }
 
-    return [out];
+      return { json: { filePath, bytes: bytesToWrite.byteLength, ok: true } };
+    });
   },
 };
-
-function isBinaryJson(value: unknown): value is IBinaryJson {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value) &&
-    (value as { data?: unknown }).data === "binary" &&
-    typeof (value as { base64?: unknown }).base64 === "string"
-  );
-}
 
 export default filesNode;

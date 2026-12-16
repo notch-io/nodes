@@ -1,42 +1,32 @@
-/**
- * `merge` action node — combines items from `in0` and `in1`.
- *
- * @module @notch/nodes-base/merge
- */
+import type { Item, JsonObject, Node } from "../../../notch-node.d.ts";
 
+const mergeNode: Node = {
+  async run(ctx) {
+    const inputNames = (await ctx.param<string[]>("inputNames")) ?? ["in0", "in1"];
+    const mode = (await ctx.param<string>("mode")) ?? "append";
 
-const mergeNode: INodeType = {
-  async execute() {
-    const mode = this.getNodeParameter<string>("mode", 0, "append");
-    const in0 = this.getInputData(0);
-    const in1 = this.getInputData(1);
-
-    if (mode === "combineByPosition") {
-      const len = Math.max(in0.length, in1.length);
-      const merged: INodeExecutionData[] = [];
-      for (let i = 0; i < len; i++) {
-        const left = in0[i]?.json ?? {};
-        const right = in1[i]?.json ?? {};
-        merged.push({
-          json: { ...left, ...right },
-          pairedItem:
-            i < in0.length ? { item: i, input: 0 } : { item: i, input: 1 },
-        });
+    if (mode === "append") {
+      const out: Item[] = [];
+      for (const port of inputNames) {
+        out.push(...ctx.input(port));
       }
-      return [merged];
+      return out;
     }
 
-    const appended: INodeExecutionData[] = [
-      ...in0.map((item, idx) => ({
-        ...item,
-        pairedItem: { item: idx, input: 0 },
-      })),
-      ...in1.map((item, idx) => ({
-        ...item,
-        pairedItem: { item: idx, input: 1 },
-      })),
-    ];
-    return [appended];
+    const lists = inputNames.map((p) => ctx.input(p));
+    const maxLen = Math.max(0, ...lists.map((l) => l.length));
+    const out: Item[] = [];
+    for (let i = 0; i < maxLen; i++) {
+      let merged: JsonObject = {};
+      for (const list of lists) {
+        const item = list[i];
+        if (item) {
+          merged = { ...merged, ...item.json };
+        }
+      }
+      out.push({ json: merged });
+    }
+    return out;
   },
 };
 

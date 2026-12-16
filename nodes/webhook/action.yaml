@@ -1,4 +1,6 @@
+apiVersion: 1
 name: webhook
+version: 1.0.0
 description: HTTP webhook receiver with declarative header, bearer, and HMAC auth.
 kind: webhook
 inputs: []
@@ -8,10 +10,18 @@ params:
   path:
     type: string
     required: true
+    static: true
     description: HTTP route path (e.g. "/hooks/github").
+  methods:
+    type: string[]
+    required: false
+    static: true
+    default:
+      - POST
+    description: Allowed HTTP methods.
   authType:
     type: enum
-    values:
+    options:
       - none
       - header
       - bearer
@@ -26,18 +36,25 @@ params:
   secret:
     type: string
     required: false
+    secret: true
     description: Shared secret or bearer token for incoming verification.
   responseStatus:
     type: number
     required: false
-    default: 200
+    default: 202
     description: HTTP status code returned to the webhook caller.
   responseMode:
     type: enum
-    values:
+    options:
       - immediate
       - responseNode
+      - lastNode
     default: immediate
-    description: Respond immediately or wait for a respondToWebhook node.
+    description: Respond immediately (202), wait for respondToWebhook, or wait for lastNode.
+  responseTimeoutMs:
+    type: number
+    required: false
+    default: 30000
+    description: Timeout for responseNode mode in milliseconds.
 runs:
   main: code/index.ts

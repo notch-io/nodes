@@ -1,4 +1,6 @@
+apiVersion: 1
 name: manual
+version: 1.0.0
 description: Manual trigger entrypoint for CLI and one-shot workflow runs.
 kind: trigger
 inputs: []

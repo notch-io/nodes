@@ -1,122 +1,81 @@
-/**
- * `httpRequest` action node — executes HTTP requests with per-request timeouts,
- * cooperative `AbortSignal` cancellation, transient status tagging, and inline
- * `IBinaryJson` encoding for binary responses.
- *
- * @module @notch/nodes-base/httpRequest
- */
+import type { JsonValue, Node, NodeErrorLike } from "../../../notch-node.d.ts";
 
+const idempotentMethods = new Set(["GET", "HEAD", "OPTIONS", "PUT", "DELETE"]);
 
-interface TransientHttpError extends Error {
-  code?: number | string;
-  transient?: boolean;
-}
+const httpRequestNode: Node = {
+  async run(ctx) {
+    return ctx.each(async (_item, idx) => {
+      const url = await ctx.param<string>("url", idx);
+      const method = ((await ctx.param<string>("method", idx)) ?? "GET").toUpperCase();
+      const headers = (await ctx.param<Record<string, string> | undefined>("headers", idx)) ?? {};
+      const rawBody = await ctx.param<JsonValue | undefined>("body", idx);
+      const timeoutMs = (await ctx.param<number>("timeoutMs", idx)) ?? 15000;
+      const maxBytes = (await ctx.param<number>("maxBytes", idx)) ?? 10 * 1024 * 1024;
+      const responseFormat = (await ctx.param<string>("responseFormat", idx)) ?? "auto";
+      const retryNonIdempotent = (await ctx.param<boolean>("retryNonIdempotent", idx)) ?? false;
 
-const httpRequestNode: INodeType = {
-  async execute() {
-    const items = this.getInputData(0);
-    const results: INodeExecutionData[] = [];
-
-    for (let idx = 0; idx < items.length; idx++) {
-      const url = this.getNodeParameter<string>("url", idx);
-      const method = this.getNodeParameter<string>("method", idx, "GET");
-      const headersRaw = this.getNodeParameter<Record<string, JsonValue>>(
-        "headers",
-        idx,
-        {},
-      );
-      const body = this.getNodeParameter<JsonValue>("body", idx);
-      const timeoutMs = this.getNodeParameter<number>("timeoutMs", idx, 15000);
-      const responseFormat = this.getNodeParameter<string>(
-        "responseFormat",
-        idx,
-        "auto",
-      );
-
-      const headers: Record<string, string> = {};
-      for (const [k, v] of Object.entries(headersRaw)) {
-        headers[k] = String(v);
-      }
-
-      const init: RequestInit = {
-        method,
-        headers,
-        signal: AbortSignal.any([
-          this.getAbortSignal(),
-          AbortSignal.timeout(timeoutMs),
-        ]),
-      };
-
-      if (body !== undefined && method !== "GET" && method !== "HEAD") {
-        if (typeof body === "string") {
-          init.body = body;
+      const reqHeaders: Record<string, string> = { ...headers };
+      let reqBody: string | undefined;
+      if (rawBody !== undefined && method !== "GET" && method !== "HEAD") {
+        if (typeof rawBody === "string") {
+          reqBody = rawBody;
         } else {
-          init.body = JSON.stringify(body);
-          if (!headers["content-type"] && !headers["Content-Type"]) {
-            headers["content-type"] = "application/json";
+          reqBody = JSON.stringify(rawBody);
+          if (!reqHeaders["content-type"] && !reqHeaders["Content-Type"]) {
+            reqHeaders["content-type"] = "application/json";
           }
         }
       }
 
-      const response = await fetch(url, init);
-      if (!response.ok) {
+      const res = await ctx.http.fetch(url, {
+        method,
+        headers: reqHeaders,
+        ...(reqBody !== undefined ? { body: reqBody } : {}),
+        maxBytes,
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+
+      if (!res.ok) {
+        const errText = (await res.text().catch(() => "")).slice(0, 500);
+        const isTransientStatus = res.status === 429 || res.status >= 500;
+        const canRetry =
+          isTransientStatus && (idempotentMethods.has(method) || retryNonIdempotent);
         const err = new Error(
-          `HTTP ${response.status} ${response.statusText} for ${method} ${url}`,
-        ) as TransientHttpError;
-        err.code = response.status;
-        err.transient = response.status === 429 || response.status >= 500;
+          `HTTP ${res.status} ${res.statusText}: ${errText}`,
+        ) as NodeErrorLike;
+        err.name = "NodeError";
+        err.code = res.status;
+        err.retryable = canRetry;
         throw err;
       }
 
-      const contentType =
-        response.headers.get("content-type") ?? "application/octet-stream";
-      const useBinary =
-        responseFormat === "binary" ||
-        (responseFormat === "auto" && isBinaryMime(contentType));
-
-      let payload: JsonObject;
-      if (useBinary) {
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        const binary = this.toBinaryJson(bytes, contentType);
-        payload = {
-          status: response.status,
-          binary: binary as unknown as JsonValue,
-        };
-      } else if (
-        responseFormat === "json" ||
-        (responseFormat === "auto" && contentType.includes("application/json"))
-      ) {
-        const parsed = (await response.json()) as JsonValue;
-        payload =
-          typeof parsed === "object" &&
-          parsed !== null &&
-          !Array.isArray(parsed)
-            ? (parsed as JsonObject)
-            : { data: parsed };
-      } else {
-        payload = {
-          status: response.status,
-          body: await response.text(),
+      const contentType = res.headers.get("content-type") ?? "application/octet-stream";
+      if (responseFormat === "binary") {
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        const binRef = await ctx.binary.create(bytes, contentType);
+        return {
+          json: { status: res.status },
+          binary: { data: binRef },
         };
       }
 
-      results.push({
-        json: payload,
-        pairedItem: { item: idx },
-      });
-    }
+      const text = await res.text();
+      let parsedBody: JsonValue = text;
+      if (
+        responseFormat === "json" ||
+        (responseFormat === "auto" && contentType.includes("application/json"))
+      ) {
+        parsedBody = text ? (JSON.parse(text) as JsonValue) : null;
+      }
 
-    return [results];
+      return {
+        json: {
+          status: res.status,
+          body: parsedBody,
+        },
+      };
+    });
   },
 };
-
-function isBinaryMime(contentType: string): boolean {
-  const lower = contentType.toLowerCase();
-  return (
-    !lower.includes("json") &&
-    !lower.startsWith("text/") &&
-    !lower.includes("xml")
-  );
-}
 
 export default httpRequestNode;

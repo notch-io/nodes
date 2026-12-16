@@ -1,107 +1,63 @@
-/**
- * `removeDuplicates` node — deduplicates items within the current input or across
- * executions using a bounded JSON state file.
- *
- * @module @notch/nodes-base/removeDuplicates
- */
+import type { Item, Node } from "../../../notch-node.d.ts";
 
+function getKey(item: Item, compareField?: string): string {
+  if (!compareField) {
+    return JSON.stringify(item.json);
+  }
+  let curr: unknown = item.json;
+  for (const seg of compareField.split(".")) {
+    if (typeof curr !== "object" || curr === null) {
+      curr = undefined;
+      break;
+    }
+    curr = (curr as Record<string, unknown>)[seg];
+  }
+  return JSON.stringify(curr ?? null);
+}
 
-import { mkdir } from "node:fs/promises";
-import { dirname, isAbsolute } from "node:path";
-
-const removeDuplicatesNode: INodeType = {
-  async execute() {
-    const items = this.getInputData(0);
-    const operation = this.getNodeParameter<string>(
-      "operation",
-      0,
-      "currentInput",
-    );
-    const compareField = this.getNodeParameter<string>("compareField", 0, "");
-    const stateFile = this.getNodeParameter<string>("stateFile", 0, "");
+const removeDuplicatesNode: Node = {
+  async run(ctx) {
+    const items = ctx.input();
+    const operation = (await ctx.param<string>("operation")) ?? "currentInput";
+    const compareField = await ctx.param<string | undefined>("compareField");
     const historySize = Math.max(
       1,
-      this.getNodeParameter<number>("historySize", 0, 10000),
+      Math.floor((await ctx.param<number>("historySize")) ?? 10000),
     );
 
     if (operation === "clearHistory") {
-      if (stateFile) {
-        if (!isAbsolute(stateFile)) {
-          throw new Error(`stateFile must be absolute: "${stateFile}"`);
-        }
-        await mkdir(dirname(stateFile), { recursive: true });
-        await Bun.write(stateFile, "[]\n");
-      }
-      return [
-        items.map((item, idx) => ({ ...item, pairedItem: { item: idx } })),
-        [],
-      ];
+      await ctx.state.set("seen", []);
+      return { kept: [...items], discarded: [] };
     }
 
-    let seenList: string[] = [];
-    if (operation === "previousExecutions" && stateFile) {
-      if (!isAbsolute(stateFile)) {
-        throw new Error(`stateFile must be absolute: "${stateFile}"`);
-      }
-      const file = Bun.file(stateFile);
-      if (await file.exists()) {
-        const parsed = (await file.json()) as unknown;
-        if (Array.isArray(parsed)) {
-          seenList = parsed.map(String);
-        }
-      }
-    }
+    const stored =
+      operation === "previousExecutions"
+        ? ((await ctx.state.get("seen")) as string[] | undefined) ?? []
+        : [];
 
-    const seenSet = new Set<string>(seenList);
-    const kept: INodeExecutionData[] = [];
-    const discarded: INodeExecutionData[] = [];
+    const seenOrder = [...stored];
+    const seenSet = new Set<string>(seenOrder);
+    const kept: Item[] = [];
+    const discarded: Item[] = [];
 
-    for (let idx = 0; idx < items.length; idx++) {
-      const item = items[idx]!;
-      const keyValue = compareField
-        ? getByDotPath(item.json, compareField)
-        : item.json;
-      const key = JSON.stringify(keyValue ?? null);
-      const outItem: INodeExecutionData = {
-        ...item,
-        pairedItem: { item: idx },
-      };
-
+    for (const item of items) {
+      const key = getKey(item, compareField);
       if (seenSet.has(key)) {
-        discarded.push(outItem);
+        discarded.push(item);
       } else {
         seenSet.add(key);
-        seenList.push(key);
-        kept.push(outItem);
+        seenOrder.push(key);
+        kept.push(item);
       }
     }
 
-    if (operation === "previousExecutions" && stateFile) {
-      const trimmed =
-        seenList.length > historySize
-          ? seenList.slice(seenList.length - historySize)
-          : seenList;
-      await mkdir(dirname(stateFile), { recursive: true });
-      await Bun.write(stateFile, `${JSON.stringify(trimmed, null, 2)}\n`);
+    if (operation === "previousExecutions") {
+      const trimmed = seenOrder.slice(-historySize);
+      await ctx.state.set("seen", trimmed);
     }
 
-    return [kept, discarded];
+    return { kept, discarded };
   },
 };
-
-function getByDotPath(obj: JsonObject, path: string): unknown {
-  let cursor: unknown = obj;
-  for (const part of path.split(".")) {
-    if (
-      typeof cursor !== "object" ||
-      cursor === null ||
-      Array.isArray(cursor)
-    ) {
-      return undefined;
-    }
-    cursor = (cursor as Record<string, unknown>)[part];
-  }
-  return cursor;
-}
 
 export default removeDuplicatesNode;

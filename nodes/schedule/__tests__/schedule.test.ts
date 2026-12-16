@@ -4,7 +4,7 @@ import scheduleNode, {
   parseCronExpression,
 } from "../code/index.ts";
 
-describe("schedule node (T-004)", () => {
+describe("schedule node (T-004, T-501)", () => {
   afterEach(() => {
     setSystemTime();
   });
@@ -19,92 +19,74 @@ describe("schedule node (T-004)", () => {
     const cron = parseCronExpression("30 2 * * *");
     const next = getNextCronDate(
       cron,
-      new Date("2026-03-08T06:00:00Z"), // 01:00 EST
+      new Date("2026-03-08T06:00:00Z"),
       "America/New_York",
     );
-    expect(next.toISOString()).toBe("2026-03-08T07:00:00.000Z"); // 03:00 EDT
+    expect(next.toISOString()).toBe("2026-03-08T07:00:00.000Z");
   });
 
   it("handles DST fall-back (repeated local time fires once)", () => {
     const cron = parseCronExpression("30 1 * * *");
     const first = getNextCronDate(
       cron,
-      new Date("2026-11-01T04:00:00Z"), // 00:00 EDT
+      new Date("2026-11-01T04:00:00Z"),
       "America/New_York",
     );
-    expect(first.toISOString()).toBe("2026-11-01T05:30:00.000Z"); // 01:30 EDT
+    expect(first.toISOString()).toBe("2026-11-01T05:30:00.000Z");
 
     const second = getNextCronDate(cron, first, "America/New_York");
-    expect(second.toISOString()).toBe("2026-11-02T06:30:00.000Z"); // 01:30 EST next day
+    expect(second.toISOString()).toBe("2026-11-02T06:30:00.000Z");
   });
 
   it("rejects intervalMs < 1000", async () => {
     const controller = new AbortController();
     const ctx = {
-      emit: () => {},
-      emitError: () => {},
-      getMode: () => "trigger" as const,
-      getNodeParameter: <T>(name: string, fallback?: T): T =>
-        (name === "intervalMs" ? 500 : fallback) as T,
-      getAbortSignal: () => controller.signal,
+      signal: controller.signal,
+      mode: "daemon" as const,
+      param: async <T>(name: string): Promise<T> =>
+        (name === "intervalMs" ? 500 : undefined) as T,
+      log: () => {},
+      state: { get: async () => undefined, set: async () => {} },
+      http: { fetch },
+      emit: async () => ({ accepted: true }),
+      fail: () => {},
+      at: () => ({ cancel: () => {} }),
+      every: () => ({ cancel: () => {} }),
     };
-    await expect(scheduleNode.trigger!.call(ctx as never)).rejects.toThrow(
-      ">= 1000",
-    );
+    await expect(scheduleNode.start!(ctx)).rejects.toThrow(">= 1000");
   });
 
-  it("chunks 60-day and yearly cron timers without TimeoutOverflowWarning or early emission", async () => {
-    const origSetTimeout = globalThis.setTimeout;
-    const origClearTimeout = globalThis.clearTimeout;
-    const delays: number[] = [];
-    const callbacks: Array<{ fn: () => void; target: number }> = [];
-    let now = new Date("2026-01-01T00:00:00Z").getTime();
-    setSystemTime(now);
+  it("chunks yearly cron timers via ctx.at without early emission", async () => {
+    let fired = 0;
+    let scheduledWhen: Date | undefined;
+    const ctx = {
+      signal: new AbortController().signal,
+      mode: "daemon" as const,
+      param: async <T>(name: string): Promise<T> => {
+        if (name === "cron") return "0 0 1 1 *" as T;
+        if (name === "timezone") return "UTC" as T;
+        return undefined as T;
+      },
+      log: () => {},
+      state: { get: async () => undefined, set: async () => {} },
+      http: { fetch },
+      emit: async () => {
+        fired++;
+        return { accepted: true };
+      },
+      fail: () => {},
+      at: (when: Date) => {
+        scheduledWhen = when;
+        return { cancel: () => {} };
+      },
+      every: () => ({ cancel: () => {} }),
+    };
 
-    globalThis.setTimeout = ((fn: () => void, ms?: number) => {
-      const delay = ms ?? 0;
-      delays.push(delay);
-      const entry = { fn, target: now + delay };
-      callbacks.push(entry);
-      return entry as unknown as ReturnType<typeof setTimeout>;
-    }) as typeof setTimeout;
-    globalThis.clearTimeout = ((id: ReturnType<typeof setTimeout>) => {
-      const idx = callbacks.indexOf(id as unknown as { fn: () => void; target: number });
-      if (idx !== -1) callbacks.splice(idx, 1);
-    }) as typeof clearTimeout;
-
-    try {
-      const emitted: number[] = [];
-      const controller = new AbortController();
-      const ctx = {
-        emit: () => emitted.push(now),
-        emitError: () => {},
-        getMode: () => "trigger" as const,
-        getNodeParameter: <T>(name: string, fallback?: T): T => {
-          if (name === "cron") return "0 0 1 1 *" as T; // yearly: 2027-01-01
-          if (name === "timezone") return "UTC" as T;
-          return fallback as T;
-        },
-        getAbortSignal: () => controller.signal,
-      };
-
-      const handle = await scheduleNode.trigger!.call(ctx as never);
-
-      // Step through all chunked timers until first fire
-      while (emitted.length === 0 && callbacks.length > 0) {
-        const nextCb = callbacks.shift()!;
-        expect(nextCb.target - now).toBeLessThanOrEqual(2_147_000_000);
-        now = nextCb.target;
-        setSystemTime(now);
-        nextCb.fn();
-      }
-
-      expect(emitted).toEqual([new Date("2027-01-01T00:00:00Z").getTime()]);
-      expect(Math.max(...delays)).toBeLessThanOrEqual(2_147_000_000);
-      await handle.closeFunction?.();
-    } finally {
-      globalThis.setTimeout = origSetTimeout;
-      globalThis.clearTimeout = origClearTimeout;
-    }
+    const handle = await scheduleNode.start!(ctx);
+    expect(fired).toBe(0);
+    expect(scheduledWhen).toBeDefined();
+    expect(scheduledWhen!.getUTCMonth()).toBe(0);
+    expect(scheduledWhen!.getUTCDate()).toBe(1);
+    await handle.stop?.();
   });
 });

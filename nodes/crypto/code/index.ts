@@ -1,61 +1,43 @@
-/**
- * `crypto` action node — hashing, HMAC signing, and UUID generation via `Bun.CryptoHasher`.
- *
- * @module @notch/nodes-base/crypto
- */
+import type { Node } from "../../../notch-node.d.ts";
 
+const cryptoNode: Node = {
+  async run(ctx) {
+    return ctx.each(async (item, idx) => {
+      const action = (await ctx.param<string>("action", idx)) ?? "hash";
+      const algorithm =
+        ((await ctx.param<string>("algorithm", idx)) as "sha256" | "sha512") ??
+        "sha256";
+      const encoding =
+        ((await ctx.param<string>("encoding", idx)) as "hex" | "base64") ??
+        "hex";
+      const destField =
+        (await ctx.param<string>("destinationField", idx)) ?? "hash";
 
-const cryptoNode: INodeType = {
-  async execute() {
-    const items = this.getInputData(0);
-    const out: INodeExecutionData[] = [];
-
-    for (let idx = 0; idx < items.length; idx++) {
-      const item = items[idx]!;
-      const action = this.getNodeParameter<string>("action", idx, "hash");
-      const algorithm = this.getNodeParameter<"sha256" | "sha512">(
-        "algorithm",
-        idx,
-        "sha256",
-      );
-      const encoding = this.getNodeParameter<"hex" | "base64">(
-        "encoding",
-        idx,
-        "hex",
-      );
-      const destinationField = this.getNodeParameter<string>(
-        "destinationField",
-        idx,
-        "hash",
-      );
-
-      let resultValue: string;
+      let outputVal: string;
       if (action === "uuid") {
-        resultValue = crypto.randomUUID();
+        outputVal = crypto.randomUUID();
       } else {
-        const value = this.getNodeParameter<string>("value", idx, "");
+        const value = (await ctx.param<string | undefined>("value", idx)) ?? "";
         if (action === "hmac") {
-          const secret = this.getNodeParameter<string>("secret", idx, "");
+          const secret =
+            (await ctx.param<string | undefined>("secret", idx)) ?? "";
+          if (!secret) {
+            throw new Error('crypto: "secret" is required for hmac action');
+          }
           const hasher = new Bun.CryptoHasher(algorithm, secret);
           hasher.update(value);
-          resultValue = hasher.digest(encoding);
+          outputVal = hasher.digest(encoding);
         } else {
           const hasher = new Bun.CryptoHasher(algorithm);
           hasher.update(value);
-          resultValue = hasher.digest(encoding);
+          outputVal = hasher.digest(encoding);
         }
       }
 
-      out.push({
-        json: {
-          ...item.json,
-          [destinationField]: resultValue,
-        },
-        pairedItem: { item: idx },
-      });
-    }
-
-    return [out];
+      return {
+        json: { ...item.json, [destField]: outputVal },
+      };
+    });
   },
 };
 

@@ -1,4 +1,6 @@
+apiVersion: 1
 name: stopAndError
+version: 1.0.0
 description: Intentionally fails the current workflow branch with a custom error message.
 kind: action
 inputs:

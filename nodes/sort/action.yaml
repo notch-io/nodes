@@ -1,4 +1,6 @@
+apiVersion: 1
 name: sort
+version: 1.0.0
 description: Sorts incoming items by a field or shuffles them randomly.
 kind: action
 inputs:
@@ -8,7 +10,7 @@ outputs:
 params:
   type:
     type: enum
-    values:
+    options:
       - field
       - random
     default: field
@@ -19,7 +21,7 @@ params:
     description: Dot-path field name to sort by when type is field.
   order:
     type: enum
-    values:
+    options:
       - ascending
       - descending
     default: ascending

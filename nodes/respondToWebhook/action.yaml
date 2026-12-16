@@ -1,4 +1,6 @@
+apiVersion: 1
 name: respondToWebhook
+version: 1.0.0
 description: Sends a custom HTTP response back to a waiting webhook caller.
 kind: action
 inputs:
@@ -8,7 +10,7 @@ outputs:
 params:
   respondWith:
     type: enum
-    values:
+    options:
       - json
       - text
       - firstItem

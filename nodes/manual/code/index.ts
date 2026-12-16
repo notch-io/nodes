@@ -1,18 +1,17 @@
-/**
- * `manual` trigger node — emits an initial JSON item only when invoked via
- * `manualTriggerFunction` (`notch run`), never automatically on `notch serve`.
- *
- * @module @notch/nodes-base/manual
- */
+import type { JsonObject, Node } from "../../../notch-node.d.ts";
 
-
-const manualNode: INodeType = {
-  async trigger() {
-    const payload = this.getNodeParameter<JsonObject>("payload", {});
+const manualNode: Node = {
+  async start(ctx) {
+    const payload = await ctx.param<JsonObject | undefined>("payload");
+    const json: JsonObject =
+      typeof payload === "object" && payload !== null && !Array.isArray(payload)
+        ? payload
+        : {};
     return {
-      manualTriggerFunction: () => {
-        this.emit([[{ json: payload }]]);
+      async triggerNow() {
+        await ctx.emit([{ json }]);
       },
+      async stop() {},
     };
   },
 };

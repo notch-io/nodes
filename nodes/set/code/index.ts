@@ -1,21 +1,16 @@
-/**
- * `set` action node — assigns or reshapes JSON properties per item.
- */
+import type { JsonObject, Node } from "../../../notch-node.d.ts";
 
-const setNode = {
-  async execute() {
-    const items = this.getInputData(0);
-    const keepOnlySet = this.getNodeParameter("keepOnlySet", 0, false);
-
-    const output = items.map((item, idx) => {
-      const evaluated = this.getNodeParameter("values", idx, {});
+const setNode: Node = {
+  async run(ctx) {
+    const keepOnlySet =
+      (await ctx.param<boolean | undefined>("keepOnlySet")) ?? false;
+    return ctx.each(async (item, idx) => {
+      const values = (await ctx.param<JsonObject>("values", idx)) ?? {};
       return {
-        json: keepOnlySet ? evaluated : { ...item.json, ...evaluated },
-        pairedItem: { item: idx },
+        json: keepOnlySet ? { ...values } : { ...item.json, ...values },
+        ...(item.binary ? { binary: item.binary } : {}),
       };
     });
-
-    return [output];
   },
 };
 

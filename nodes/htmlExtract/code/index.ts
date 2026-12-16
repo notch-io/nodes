@@ -1,20 +1,11 @@
-/**
- * `htmlExtract` action node — extracts text or attribute values from HTML
- * using Bun's native `HTMLRewriter`.
- *
- * @module @notch/nodes-base/htmlExtract
- */
+import type { Node } from "../../../notch-node.d.ts";
 
-
-const htmlExtractNode: INodeType = {
-  async execute() {
-    const items = this.getInputData(0);
-    const results: INodeExecutionData[] = [];
-
-    for (let idx = 0; idx < items.length; idx++) {
-      const html = this.getNodeParameter<string>("html", idx, "");
-      const selector = this.getNodeParameter<string>("selector", idx);
-      const attribute = this.getNodeParameter<string>("attribute", idx, "");
+const htmlExtractNode: Node = {
+  async run(ctx) {
+    return ctx.each(async (item, idx) => {
+      const html = await ctx.param<string>("html", idx);
+      const selector = await ctx.param<string>("selector", idx);
+      const attribute = await ctx.param<string | undefined>("attribute", idx);
 
       const matches: string[] = [];
       let currentText = "";
@@ -24,36 +15,24 @@ const htmlExtractNode: INodeType = {
         element(el) {
           if (attribute) {
             const attrVal = el.getAttribute(attribute);
-            if (attrVal !== null) {
-              matches.push(attrVal);
-            }
-            return;
-          }
-          currentText = "";
-          collecting = true;
-          el.onEndTag(() => {
-            if (collecting) {
-              matches.push(currentText.trim());
+            if (attrVal !== null) matches.push(attrVal);
+          } else {
+            currentText = "";
+            collecting = true;
+            el.onEndTag(() => {
               collecting = false;
-            }
-          });
-        },
-        text(chunk) {
-          if (collecting) {
-            currentText += chunk.text;
+              matches.push(currentText.trim());
+            });
           }
+        },
+        text(t) {
+          if (collecting) currentText += t.text;
         },
       });
 
       await rewriter.transform(new Response(html)).text();
-
-      results.push({
-        json: { matches },
-        pairedItem: { item: idx },
-      });
-    }
-
-    return [results];
+      return { json: { ...item.json, extracted: matches } };
+    });
   },
 };
 

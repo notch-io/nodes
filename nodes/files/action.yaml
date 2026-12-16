@@ -1,5 +1,7 @@
+apiVersion: 1
 name: files
-description: Reads or writes local files as JSON, text, or inline IBinaryJson using absolute paths.
+version: 1.0.0
+description: Reads or writes local files atomically as JSON, text, or BinaryRef.
 kind: action
 inputs:
   - main
@@ -8,7 +10,7 @@ outputs:
 params:
   operation:
     type: enum
-    values:
+    options:
       - read
       - write
     default: read
@@ -16,10 +18,10 @@ params:
   filePath:
     type: path
     required: true
-    description: Absolute path to the target file.
+    description: Absolute, @workflow/..., or @data/... path to the target file.
   format:
     type: enum
-    values:
+    options:
       - auto
       - json
       - text
@@ -29,11 +31,11 @@ params:
   data:
     type: json
     required: false
-    description: String, JSON value, or IBinaryJson to write when operation is write.
+    description: String or JSON value to write when operation is write.
   append:
     type: boolean
     required: false
     default: false
-    description: Append instead of overwriting when operation is write.
+    description: Append instead of atomic overwrite when operation is write.
 runs:
   main: code/index.ts

@@ -1,4 +1,6 @@
+apiVersion: 1
 name: crypto
+version: 1.0.0
 description: Performs SHA-256/512 hashing, HMAC signing, and UUID generation using Bun.CryptoHasher.
 kind: action
 inputs:
@@ -8,7 +10,7 @@ outputs:
 params:
   action:
     type: enum
-    values:
+    options:
       - hash
       - hmac
       - uuid
@@ -16,7 +18,7 @@ params:
     description: Cryptographic operation.
   algorithm:
     type: enum
-    values:
+    options:
       - sha256
       - sha512
     default: sha256
@@ -28,10 +30,11 @@ params:
   secret:
     type: string
     required: false
+    secret: true
     description: Shared secret key for hmac action.
   encoding:
     type: enum
-    values:
+    options:
       - hex
       - base64
     default: hex

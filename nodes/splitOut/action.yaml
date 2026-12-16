@@ -1,4 +1,6 @@
+apiVersion: 1
 name: splitOut
+version: 1.0.0
 description: Splits an array property on each item into individual downstream items.
 kind: action
 inputs:
