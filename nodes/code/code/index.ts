@@ -21,7 +21,28 @@ const codeNode: INodeType = {
       process.stdout.write(JSON.stringify(result ?? []));
     `;
 
-    const proc = Bun.spawn(["bun", "-e", runnerScript], {
+    const minimalEnv: Record<string, string> = {
+      BUN_BE_BUN: "1",
+    };
+    for (const key of [
+      "PATH",
+      "Path",
+      "TMPDIR",
+      "TMP",
+      "TEMP",
+      "HOME",
+      "USERPROFILE",
+      "SystemRoot",
+      "SYSTEMROOT",
+    ]) {
+      const val = process.env[key];
+      if (val !== undefined) {
+        minimalEnv[key] = val;
+      }
+    }
+
+    const proc = Bun.spawn([process.execPath, "-e", runnerScript], {
+      env: minimalEnv,
       stdin: new TextEncoder().encode(JSON.stringify(items)),
       stdout: "pipe",
       stderr: "pipe",
