@@ -9,6 +9,10 @@ params:
     type: string
     required: false
     description: Standard 5-field cron expression (e.g. "0 9 * * *" or "*/5 * * * *").
+  timezone:
+    type: string
+    required: false
+    description: IANA timezone name for cron evaluation (e.g. "UTC" or "America/New_York"). Defaults to system timezone.
   intervalMs:
     type: number
     required: false
