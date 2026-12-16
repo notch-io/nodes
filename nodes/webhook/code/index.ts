@@ -5,6 +5,14 @@
  */
 
 
+import { timingSafeEqual } from "node:crypto";
+
+function constantTimeEqual(a: string, b: string): boolean {
+  const hashA = new Bun.CryptoHasher("sha256").update(a).digest();
+  const hashB = new Bun.CryptoHasher("sha256").update(b).digest();
+  return timingSafeEqual(hashA, hashB);
+}
+
 const webhookNode: INodeType = {
   async webhook() {
     const authType = this.getNodeParameter<string>("authType", "none");
@@ -18,6 +26,7 @@ const webhookNode: INodeType = {
     const headers = this.getHeaderData();
     const query = this.getQueryData();
     const body = this.getBodyData();
+    const rawBody = this.getRawBody();
 
     if (authType !== "none") {
       if (!secret) {
@@ -29,7 +38,10 @@ const webhookNode: INodeType = {
         };
       }
 
-      if (authType === "header" && headers[authHeader] !== secret) {
+      if (
+        authType === "header" &&
+        !constantTimeEqual(headers[authHeader] ?? "", secret)
+      ) {
         return {
           webhookResponse: {
             status: 401,
@@ -40,7 +52,7 @@ const webhookNode: INodeType = {
 
       if (authType === "bearer") {
         const authValue = headers.authorization ?? "";
-        if (authValue !== `Bearer ${secret}`) {
+        if (!constantTimeEqual(authValue, `Bearer ${secret}`)) {
           return {
             webhookResponse: {
               status: 401,
@@ -52,8 +64,6 @@ const webhookNode: INodeType = {
 
       if (authType === "hmac") {
         const sig = headers[authHeader] ?? "";
-        const rawBody =
-          typeof body === "string" ? body : JSON.stringify(body ?? {});
         if (!sig || !this.verifyHmac(rawBody, sig, secret, "sha256")) {
           return {
             webhookResponse: {
@@ -65,12 +75,25 @@ const webhookNode: INodeType = {
       }
     }
 
+    const sanitizedHeaders: Record<string, string> = {};
+    for (const [k, v] of Object.entries(headers)) {
+      const lower = k.toLowerCase();
+      if (
+        lower === "authorization" ||
+        lower === "cookie" ||
+        (authType !== "none" && lower === authHeader)
+      ) {
+        continue;
+      }
+      sanitizedHeaders[k] = v;
+    }
+
     return {
       workflowData: [
         [
           {
             json: {
-              headers: headers as JsonValue,
+              headers: sanitizedHeaders as JsonValue,
               query: query as JsonValue,
               body,
             },
