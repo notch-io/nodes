@@ -1,6 +1,6 @@
 # filter
 
-Filters incoming items into `kept` (port 0) and `discarded` (port 1).
+Filters incoming items into `kept` and `discarded` output ports.
 
 ```yaml
 nodes:

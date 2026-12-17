@@ -1,6 +1,6 @@
 # htmlExtract
 
-Extracts text or attribute values from HTML using Bun's native `HTMLRewriter`.
+Extracts text or attribute values from HTML using `HTMLRewriter`.
 
 ```yaml
 nodes:

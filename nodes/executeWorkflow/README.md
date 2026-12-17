@@ -1,12 +1,14 @@
 # executeWorkflow
 
-Executes a modular local sub-workflow at an absolute `workflowPath`, enforcing cycle and depth limits.
+Compiles and runs another local workflow YAML file with recursion protection.
 
 ```yaml
 nodes:
   - name: RunSubflow
     type: executeWorkflow
     params:
-      workflowPath: /abs/path/to/subflow.yaml
+      workflowPath: "@workflow/flows/subflow.yaml"
       mode: once
 ```
+
+`workflowPath` is `type: path` and accepts an absolute path, `@workflow/...`, or `@data/...` (not just an absolute path). `mode` is `once` (run once with all items) or `eachItem` (run once per incoming item), defaulting to `once`.

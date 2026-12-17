@@ -1,6 +1,6 @@
 # httpRequest
 
-Performs HTTP requests using Bun's native `fetch`, supporting JSON, text, and inline `IBinaryJson` responses.
+Performs size-limited HTTP requests with retryable error classification and BinaryRef support via `ctx.http.fetch`.
 
 ```yaml
 nodes:
@@ -10,3 +10,5 @@ nodes:
       url: "={{ 'https://api.example.com/users/' + $json.id }}"
       method: GET
 ```
+
+Binary responses are handled through opaque `BinaryRef` references (`ctx.binary.create` / `ctx.binary.read`), not inline `IBinaryJson`. Set `retryNonIdempotent: true` to allow retrying 429/5xx responses for POST/PATCH requests.

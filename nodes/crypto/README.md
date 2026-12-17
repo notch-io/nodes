@@ -1,6 +1,6 @@
 # crypto
 
-Computes SHA-256/SHA-512 hashes, HMAC signatures, and UUIDs using `Bun.CryptoHasher`.
+Computes SHA-256/SHA-512 hashes, HMAC signatures, and UUIDs.
 
 ```yaml
 nodes:

@@ -9,5 +9,7 @@ nodes:
     params:
       path: /hooks/events
       authType: bearer
-      secret: my-secret
+      secret: "={{ $secrets.webhook.token }}"
 ```
+
+Reference secrets with `={{ $secrets... }}` rather than hardcoding them in plaintext.
