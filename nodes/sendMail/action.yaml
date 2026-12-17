@@ -1,0 +1,118 @@
+apiVersion: 1
+name: sendMail
+version: 1.0.0
+description: Sends emails with plain text, HTML, and file attachments.
+kind: action
+inputs:
+  - main
+outputs:
+  - main
+params:
+  host:
+    type: string
+    required: true
+    description: Mail server address (for example, smtp.gmail.com).
+  port:
+    type: number
+    required: false
+    default: 465
+    min: 1
+    max: 65535
+    description: Mail server port (usually 465 for SSL, or 587 for STARTTLS).
+  secure:
+    type: boolean
+    required: false
+    default: true
+    description: Use an encrypted SSL/TLS connection right away (recommended for port 465).
+  disableStartTls:
+    type: boolean
+    required: false
+    default: false
+    description: Turn off automatic encryption upgrade when secure mode is off.
+  requireTls:
+    type: boolean
+    required: false
+    default: false
+    description: Stop if the mail server does not support an encrypted connection.
+  user:
+    type: string
+    required: false
+    description: Username or email address used to sign in to the mail server.
+  password:
+    type: string
+    required: false
+    description: Password or app password for the mail server.
+  clientHostName:
+    type: string
+    required: false
+    description: Optional computer name shown to the mail server when connecting.
+  allowUnauthorizedCerts:
+    type: boolean
+    required: false
+    default: false
+    description: Skip security certificate checks (only for testing with self-signed servers).
+  timeoutMs:
+    type: number
+    required: false
+    default: 30000
+    min: 1
+    description: How long to wait for the mail server to respond, in milliseconds.
+  from:
+    type: string
+    required: true
+    description: Sender email address (you can include a name, like "Alex <alex@example.com>").
+  to:
+    type: json
+    required: true
+    description: Who to send the email to (one address, comma-separated addresses, or a list).
+  cc:
+    type: json
+    required: false
+    description: People to copy on the email.
+  bcc:
+    type: json
+    required: false
+    description: People to copy privately without showing their addresses to others.
+  replyTo:
+    type: json
+    required: false
+    description: Email address that replies should go to.
+  subject:
+    type: string
+    required: false
+    default: ""
+    description: Subject line of the email.
+  format:
+    type: enum
+    options:
+      - text
+      - html
+      - both
+    default: text
+    description: Choose whether to send plain text, styled HTML, or both.
+  text:
+    type: string
+    required: false
+    default: ""
+    description: Plain text message.
+  html:
+    type: string
+    required: false
+    default: ""
+    description: HTML message.
+  headers:
+    type: record
+    required: false
+    description: Extra email headers (for example, to reply to an existing email thread).
+  attachments:
+    type: string[]
+    required: false
+    default: []
+    description: Files from previous steps to attach to the email.
+  inlineAttachments:
+    type: string[]
+    required: false
+    default: []
+    description: Images from previous steps to display inside an HTML email.
+runs:
+  main: code/index.ts
