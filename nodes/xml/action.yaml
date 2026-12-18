@@ -1,0 +1,53 @@
+apiVersion: 1
+name: xml
+version: 1.0.0
+description: Converts data between XML strings and JSON objects.
+kind: action
+inputs:
+  - main
+outputs:
+  - main
+params:
+  mode:
+    type: enum
+    options:
+      - xmlToJson
+      - jsonToXml
+    default: xmlToJson
+    description: Conversion direction (xmlToJson or jsonToXml).
+  data:
+    type: json
+    required: true
+    description: XML string (for xmlToJson) or JSON object/value (for jsonToXml).
+  destinationKey:
+    type: string
+    required: false
+    default: data
+    description: Output JSON property name for the converted result.
+  rootName:
+    type: string
+    required: false
+    default: root
+    description: Root XML element name used in jsonToXml when wrapping non-single-key data.
+  ignoreAttributes:
+    type: boolean
+    required: false
+    default: false
+    description: Ignore XML attributes instead of mapping them with attributeNamePrefix.
+  attributeNamePrefix:
+    type: string
+    required: false
+    default: "@_"
+    description: Prefix for XML attribute properties in JSON.
+  headless:
+    type: boolean
+    required: false
+    default: false
+    description: Omit the XML declaration header in jsonToXml output.
+  pretty:
+    type: boolean
+    required: false
+    default: true
+    description: Indent XML output for readability in jsonToXml mode.
+runs:
+  main: code/index.ts
