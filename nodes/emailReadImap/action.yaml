@@ -1,0 +1,86 @@
+apiVersion: 1
+name: emailReadImap
+version: 1.0.0
+description: Triggers workflows when new emails arrive in an IMAP mailbox.
+kind: trigger
+inputs: []
+outputs:
+  - main
+params:
+  host:
+    type: string
+    required: true
+    description: IMAP server hostname or IP address (for example, imap.gmail.com).
+  port:
+    type: number
+    required: false
+    default: 993
+    min: 1
+    max: 65535
+    description: IMAP server port (typically 993 for TLS).
+  secure:
+    type: boolean
+    required: false
+    default: true
+    description: Connect over implicit TLS immediately.
+  user:
+    type: string
+    required: true
+    description: IMAP username or email address.
+  password:
+    type: string
+    required: true
+    description: Password or app password for the IMAP account.
+  allowUnauthorizedCerts:
+    type: boolean
+    required: false
+    default: false
+    description: Skip TLS certificate verification (for self-signed test servers only).
+  timeoutMs:
+    type: number
+    required: false
+    default: 30000
+    min: 1
+    description: Connection and socket timeout in milliseconds.
+  mailbox:
+    type: string
+    required: false
+    default: INBOX
+    description: IMAP mailbox/folder name to watch.
+  pollIntervalMs:
+    type: number
+    required: false
+    default: 60000
+    min: 1000
+    description: Polling interval in milliseconds when running in daemon mode.
+  batchSize:
+    type: number
+    required: false
+    default: 20
+    min: 1
+    description: Maximum number of emails to fetch per poll.
+  postProcessAction:
+    type: enum
+    options:
+      - read
+      - nothing
+    default: read
+    description: Whether to mark fetched emails as Seen (read) or leave them untouched (nothing).
+  unseenOnly:
+    type: boolean
+    required: false
+    default: true
+    description: Fetch only unseen emails instead of all emails above the last seen UID.
+  downloadAttachments:
+    type: boolean
+    required: false
+    default: false
+    description: Include base64-encoded attachment content (up to maxAttachmentBytes) in emitted items.
+  maxAttachmentBytes:
+    type: number
+    required: false
+    default: 5242880
+    min: 1
+    description: Maximum bytes per attachment when downloadAttachments is enabled.
+runs:
+  main: code/index.ts
