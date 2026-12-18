@@ -1,0 +1,38 @@
+apiVersion: 1
+name: markdown
+version: 1.0.0
+description: Converts text between Markdown and HTML.
+kind: action
+inputs:
+  - main
+outputs:
+  - main
+params:
+  mode:
+    type: enum
+    options:
+      - markdownToHtml
+      - htmlToMarkdown
+    default: markdownToHtml
+    description: Conversion direction (markdownToHtml or htmlToMarkdown).
+  data:
+    type: string
+    required: true
+    description: Markdown or HTML input string to convert.
+  destinationKey:
+    type: string
+    required: false
+    default: data
+    description: Output JSON property name for the converted text.
+  ignoreLinks:
+    type: boolean
+    required: false
+    default: false
+    description: Strip hyperlinks when converting HTML to Markdown.
+  ignoreImages:
+    type: boolean
+    required: false
+    default: false
+    description: Strip images when converting HTML to Markdown.
+runs:
+  main: code/index.ts
