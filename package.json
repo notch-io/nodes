@@ -4,6 +4,7 @@
   "description": "Official node registry for Notch",
   "license": "Apache-2.0",
   "type": "module",
+  "main": "nodes/index.ts",
   "private": true,
   "scripts": {
     "test": "bun test",
