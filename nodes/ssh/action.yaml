@@ -1,0 +1,92 @@
+apiVersion: 1
+name: ssh
+version: 1.0.0
+description: Executes remote commands and transfers files over SSH/SFTP with password or private-key authentication.
+kind: action
+inputs:
+  - main
+outputs:
+  - main
+params:
+  host:
+    type: string
+    required: true
+    description: Remote SSH server hostname or IP address.
+  port:
+    type: number
+    required: false
+    default: 22
+    min: 1
+    max: 65535
+    description: Remote SSH server port.
+  username:
+    type: string
+    required: true
+    description: SSH username to authenticate as.
+  authentication:
+    type: enum
+    options:
+      - password
+      - privateKey
+    default: password
+    description: Authentication method (password or privateKey).
+  password:
+    type: string
+    required: false
+    description: Password for password authentication.
+  privateKey:
+    type: string
+    required: false
+    description: PEM-encoded private key for privateKey authentication.
+  passphrase:
+    type: string
+    required: false
+    description: Optional passphrase for an encrypted private key.
+  timeoutMs:
+    type: number
+    required: false
+    default: 30000
+    min: 1
+    description: Connection and operation timeout in milliseconds.
+  operation:
+    type: enum
+    options:
+      - exec
+      - download
+      - upload
+    default: exec
+    description: Execute a remote command or transfer a file via SFTP.
+  command:
+    type: string
+    required: false
+    description: Shell command to execute when operation is exec.
+  cwd:
+    type: string
+    required: false
+    description: Optional remote working directory when operation is exec.
+  allowNonZeroExit:
+    type: boolean
+    required: false
+    default: false
+    description: When false, non-zero remote exit codes throw an error.
+  maxBytes:
+    type: number
+    required: false
+    default: 10485760
+    min: 1
+    description: Maximum bytes to capture from stdout/stderr or SFTP download.
+  remotePath:
+    type: string
+    required: false
+    description: Remote file path for SFTP download or upload.
+  binaryProperty:
+    type: string
+    required: false
+    default: data
+    description: Binary property name for SFTP download (output) or upload (input).
+  fileName:
+    type: string
+    required: false
+    description: Optional filename override for downloaded BinaryRef metadata.
+runs:
+  main: code/index.ts
