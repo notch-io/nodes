@@ -235,8 +235,7 @@ const scheduleNode: Node = {
     const timezone =
       (await ctx.param<string | undefined>("timezone")) ??
       Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const intervalMs =
-      (await ctx.param<number | undefined>("intervalMs")) ?? 0;
+    const intervalMs = (await ctx.param<number | undefined>("intervalMs")) ?? 0;
     const emitOnStart =
       (await ctx.param<boolean | undefined>("emitOnStart")) ?? false;
 

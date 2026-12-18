@@ -26,7 +26,10 @@ const filesNode: Node = {
         }
         const text = await file.text();
         let data: JsonValue = text;
-        if (format === "json" || (format === "auto" && filePath.endsWith(".json"))) {
+        if (
+          format === "json" ||
+          (format === "auto" && filePath.endsWith(".json"))
+        ) {
           data = text ? (JSON.parse(text) as JsonValue) : null;
         }
         return { json: { filePath, data } };
@@ -41,7 +44,9 @@ const filesNode: Node = {
       } else {
         const data = await ctx.param<JsonValue>("data", idx);
         const text =
-          typeof data === "string" ? data : JSON.stringify(data ?? null, null, 2);
+          typeof data === "string"
+            ? data
+            : JSON.stringify(data ?? null, null, 2);
         bytesToWrite = new TextEncoder().encode(text);
       }
 

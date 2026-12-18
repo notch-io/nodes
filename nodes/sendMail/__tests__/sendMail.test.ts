@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it } from "bun:test";
 import type { Socket } from "bun";
-import type { BinaryRef, Item, NodeErrorLike, RunContext } from "../../../notch-node.d.ts";
+import type {
+  BinaryRef,
+  Item,
+  NodeErrorLike,
+  RunContext,
+} from "../../../notch-node.d.ts";
 import sendMailNode, {
   assertNoHeaderInjection,
   parseAddress,
@@ -39,12 +44,14 @@ function startMockSmtpServer(options: MockSmtpOptions = {}) {
     hostname: "127.0.0.1",
     port: 0,
     socket: {
-      open(socket: Socket<{
-        buffer: string;
-        inData: boolean;
-        authStep: number;
-        captured: CapturedSmtpSession;
-      }>) {
+      open(
+        socket: Socket<{
+          buffer: string;
+          inData: boolean;
+          authStep: number;
+          captured: CapturedSmtpSession;
+        }>,
+      ) {
         const captured: CapturedSmtpSession = {
           ehlo: [],
           authCommands: [],
@@ -71,7 +78,9 @@ function startMockSmtpServer(options: MockSmtpOptions = {}) {
               return;
             }
             if (options.failDataCode) {
-              socket.write(`${options.failDataCode} Temporary/Permanent data failure\r\n`);
+              socket.write(
+                `${options.failDataCode} Temporary/Permanent data failure\r\n`,
+              );
             } else {
               socket.write("250 2.0.0 Ok: queued as MOCK123\r\n");
             }
@@ -128,7 +137,9 @@ function startMockSmtpServer(options: MockSmtpOptions = {}) {
             socket.write(`${caps.join("\r\n")}\r\n`);
           } else if (upper.startsWith("AUTH PLAIN ")) {
             state.captured.authCommands.push(line);
-            const creds = Buffer.from(line.slice(11), "base64").toString("utf8");
+            const creds = Buffer.from(line.slice(11), "base64").toString(
+              "utf8",
+            );
             const [, user, pass] = creds.split("\0");
             if (
               (options.expectedUser && user !== options.expectedUser) ||
@@ -145,7 +156,10 @@ function startMockSmtpServer(options: MockSmtpOptions = {}) {
           } else if (upper === "AUTH CRAM-MD5") {
             state.captured.authCommands.push(line);
             state.authStep = 3;
-            const challenge = Buffer.from("<1234.5678@mock.smtp.local>", "utf8").toString("base64");
+            const challenge = Buffer.from(
+              "<1234.5678@mock.smtp.local>",
+              "utf8",
+            ).toString("base64");
             socket.write(`334 ${challenge}\r\n`);
           } else if (upper.startsWith("MAIL FROM:")) {
             state.captured.mailFrom = line.slice(10);
@@ -217,7 +231,11 @@ function createMockRunContext(
       },
     },
     process: {
-      run: async () => ({ exitCode: 0, stdout: new Uint8Array(), stderr: new Uint8Array() }),
+      run: async () => ({
+        exitCode: 0,
+        stdout: new Uint8Array(),
+        stderr: new Uint8Array(),
+      }),
     },
     runJavaScript: async () => null,
     workflows: { run: async () => [] },
@@ -243,7 +261,9 @@ describe("sendMail node", () => {
     const parsed = parseAddress('"Doe, Jane" <jane@example.com>');
     expect(parsed).toEqual({ name: "Doe, Jane", address: "jane@example.com" });
 
-    const list = parseAddressList('"Doe, Jane" <jane@example.com>, bob@example.com');
+    const list = parseAddressList(
+      '"Doe, Jane" <jane@example.com>, bob@example.com',
+    );
     expect(list).toEqual([
       { name: "Doe, Jane", address: "jane@example.com" },
       { address: "bob@example.com" },
@@ -251,10 +271,12 @@ describe("sendMail node", () => {
   });
 
   it("rejects header injection and encodes non-ASCII subjects", async () => {
-    expect(() => parseAddress("evil@example.com\r\nBcc: hack@evil.com")).toThrow(/CR\/LF/);
-    expect(() => assertNoHeaderInjection("Sub\nBcc: hack@evil.com", "subject")).toThrow(
-      /CR\/LF/,
-    );
+    expect(() =>
+      parseAddress("evil@example.com\r\nBcc: hack@evil.com"),
+    ).toThrow(/CR\/LF/);
+    expect(() =>
+      assertNoHeaderInjection("Sub\nBcc: hack@evil.com", "subject"),
+    ).toThrow(/CR\/LF/);
 
     const srv = startMockSmtpServer({ authMode: "NONE" });
     activeServers.push(srv.stop);
@@ -314,7 +336,11 @@ describe("sendMail node", () => {
 
     const session = srv.sessions[0];
     expect(session.mailFrom).toBe("<alice@example.com>");
-    expect(session.rcptTo).toEqual(["bob@example.com", "carol@example.com", "hidden@example.com"]);
+    expect(session.rcptTo).toEqual([
+      "bob@example.com",
+      "carol@example.com",
+      "hidden@example.com",
+    ]);
     expect(session.data).toContain("X-Custom: notch-test");
     expect(session.data).not.toContain("hidden@example.com");
     expect(session.data).not.toContain("Bcc:");
@@ -429,7 +455,10 @@ describe("sendMail node", () => {
       { recipient: "bad@example.com", response: "550 5.1.1 User unknown" },
     ]);
 
-    const transientSrv = startMockSmtpServer({ authMode: "NONE", failDataCode: 451 });
+    const transientSrv = startMockSmtpServer({
+      authMode: "NONE",
+      failDataCode: 451,
+    });
     activeServers.push(transientSrv.stop);
 
     const transientCtx = createMockRunContext([{ json: {} }], {
@@ -485,7 +514,10 @@ describe("sendMail node", () => {
   });
 
   it("fails when requireTls is true and server lacks STARTTLS, and aborts on signal", async () => {
-    const plainSrv = startMockSmtpServer({ authMode: "NONE", advertiseStartTls: false });
+    const plainSrv = startMockSmtpServer({
+      authMode: "NONE",
+      advertiseStartTls: false,
+    });
     activeServers.push(plainSrv.stop);
 
     const tlsReqCtx = createMockRunContext([{ json: {} }], {
@@ -503,7 +535,10 @@ describe("sendMail node", () => {
 
     await expect(sendMailNode.run!(tlsReqCtx)).rejects.toThrow(/STARTTLS/);
 
-    const hangSrv = startMockSmtpServer({ authMode: "NONE", hangAfterData: true });
+    const hangSrv = startMockSmtpServer({
+      authMode: "NONE",
+      hangAfterData: true,
+    });
     activeServers.push(hangSrv.stop);
 
     const controller = new AbortController();

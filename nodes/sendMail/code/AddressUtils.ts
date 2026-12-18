@@ -15,9 +15,14 @@ export function createInputError(message: string): NodeErrorLike {
 }
 
 /** Rejects CR, LF, or NUL bytes in header values to prevent SMTP header injection. */
-export function assertNoHeaderInjection(value: string, fieldName: string): string {
+export function assertNoHeaderInjection(
+  value: string,
+  fieldName: string,
+): string {
   if (/[\r\n\0]/.test(value)) {
-    throw createInputError(`Invalid control character (CR/LF/NUL) in ${fieldName}`);
+    throw createInputError(
+      `Invalid control character (CR/LF/NUL) in ${fieldName}`,
+    );
   }
   return value;
 }
@@ -69,7 +74,10 @@ function isValidEmailAddress(address: string): boolean {
 }
 
 /** Parses a single address like "Alex <alex@example.com>" or "alex@example.com". */
-export function parseAddress(raw: string, fieldName = "address"): ParsedAddress {
+export function parseAddress(
+  raw: string,
+  fieldName = "address",
+): ParsedAddress {
   const cleaned = assertNoHeaderInjection(raw, fieldName).trim();
   if (!cleaned) {
     throw createInputError(`Empty email address in ${fieldName}`);
@@ -83,19 +91,26 @@ export function parseAddress(raw: string, fieldName = "address"): ParsedAddress 
       name = name.slice(1, -1).replace(/\\(["\\])/g, "$1");
     }
     if (!isValidEmailAddress(address)) {
-      throw createInputError(`Invalid email address "${address}" in ${fieldName}`);
+      throw createInputError(
+        `Invalid email address "${address}" in ${fieldName}`,
+      );
     }
     return name ? { name, address } : { address };
   }
 
   if (!isValidEmailAddress(cleaned)) {
-    throw createInputError(`Invalid email address "${cleaned}" in ${fieldName}`);
+    throw createInputError(
+      `Invalid email address "${cleaned}" in ${fieldName}`,
+    );
   }
   return { address: cleaned };
 }
 
 /** Parses a string, comma-separated string, or array of strings into ParsedAddress[]. */
-export function parseAddressList(input: unknown, fieldName = "address"): ParsedAddress[] {
+export function parseAddressList(
+  input: unknown,
+  fieldName = "address",
+): ParsedAddress[] {
   if (input === undefined || input === null || input === "") {
     return [];
   }
@@ -114,7 +129,9 @@ export function parseAddressList(input: unknown, fieldName = "address"): ParsedA
   }
 
   if (typeof input === "string") {
-    return splitAddressTokens(input).map((token) => parseAddress(token, fieldName));
+    return splitAddressTokens(input).map((token) =>
+      parseAddress(token, fieldName),
+    );
   }
 
   throw createInputError(`Expected string or string[] for ${fieldName}`);

@@ -58,24 +58,41 @@ export interface WebhookResult {
 
 export interface BaseContext {
   readonly signal: AbortSignal;
-  param<T extends JsonValue = JsonValue>(name: string, itemIndex?: number): Promise<T>;
-  log(level: "info" | "warn" | "error", message: string, data?: JsonValue): void;
+  param<T extends JsonValue = JsonValue>(
+    name: string,
+    itemIndex?: number,
+  ): Promise<T>;
+  log(
+    level: "info" | "warn" | "error",
+    message: string,
+    data?: JsonValue,
+  ): void;
   state: {
     get(key: string): Promise<JsonValue | undefined>;
     set(key: string, value: JsonValue): Promise<void>;
   };
   http: {
-    fetch(url: string, init?: RequestInit & { maxBytes?: number }): Promise<Response>;
+    fetch(
+      url: string,
+      init?: RequestInit & { maxBytes?: number },
+    ): Promise<Response>;
   };
 }
 
 export interface RunContext extends BaseContext {
   input(port?: string): readonly Item[];
   each(
-    fn: (item: Item, index: number) => Promise<Item | Item[] | Record<string, Item | Item[]>>,
+    fn: (
+      item: Item,
+      index: number,
+    ) => Promise<Item | Item[] | Record<string, Item | Item[]>>,
   ): Promise<Outputs>;
   binary: {
-    create(bytes: Uint8Array, mimeType: string, fileName?: string): Promise<BinaryRef>;
+    create(
+      bytes: Uint8Array,
+      mimeType: string,
+      fileName?: string,
+    ): Promise<BinaryRef>;
     read(ref: BinaryRef): Promise<Uint8Array>;
   };
   process: {
@@ -117,7 +134,11 @@ export interface WebhookContext extends BaseContext {
     json(): JsonValue;
   };
   safeEqual(a: string, b: string): boolean;
-  hmac(algorithm: "sha1" | "sha256" | "sha512", key: string, data: Uint8Array): Uint8Array;
+  hmac(
+    algorithm: "sha1" | "sha256" | "sha512",
+    key: string,
+    data: Uint8Array,
+  ): Uint8Array;
 }
 
 export interface Node {

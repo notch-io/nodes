@@ -33,7 +33,9 @@ const sortNode: Node = {
       if (va === vb) return 0;
       if (va === undefined || va === null) return 1;
       if (vb === undefined || vb === null) return -1;
-      return String(va).localeCompare(String(vb), undefined, { numeric: true }) * dir;
+      return (
+        String(va).localeCompare(String(vb), undefined, { numeric: true }) * dir
+      );
     });
     return items;
   },

@@ -32,7 +32,7 @@ const removeDuplicatesNode: Node = {
 
     const stored =
       operation === "previousExecutions"
-        ? ((await ctx.state.get("seen")) as string[] | undefined) ?? []
+        ? (((await ctx.state.get("seen")) as string[] | undefined) ?? [])
         : [];
 
     const seenOrder = [...stored];

@@ -2,7 +2,10 @@ import type { Item, JsonObject, Node } from "../../../notch-node.d.ts";
 
 const mergeNode: Node = {
   async run(ctx) {
-    const inputNames = (await ctx.param<string[]>("inputNames")) ?? ["in0", "in1"];
+    const inputNames = (await ctx.param<string[]>("inputNames")) ?? [
+      "in0",
+      "in1",
+    ];
     const mode = (await ctx.param<string>("mode")) ?? "append";
 
     if (mode === "append") {

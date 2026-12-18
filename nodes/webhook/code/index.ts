@@ -3,7 +3,9 @@ import type { JsonValue, Node } from "../../../notch-node.d.ts";
 const webhookNode: Node = {
   async handle(ctx) {
     const authType = (await ctx.param<string>("authType")) ?? "none";
-    const authHeader = ((await ctx.param<string>("authHeader")) ?? "x-webhook-secret").toLowerCase();
+    const authHeader = (
+      (await ctx.param<string>("authHeader")) ?? "x-webhook-secret"
+    ).toLowerCase();
     const secret = (await ctx.param<string | undefined>("secret")) ?? "";
     const responseStatus = (await ctx.param<number>("responseStatus")) ?? 202;
 
@@ -20,7 +22,10 @@ const webhookNode: Node = {
         };
       }
 
-      if (authType === "header" && !ctx.safeEqual(headers[authHeader] ?? "", secret)) {
+      if (
+        authType === "header" &&
+        !ctx.safeEqual(headers[authHeader] ?? "", secret)
+      ) {
         return {
           response: { status: 401, body: { ok: false, error: "Unauthorized" } },
         };
@@ -30,7 +35,10 @@ const webhookNode: Node = {
         const authValue = headers.authorization ?? "";
         if (!ctx.safeEqual(authValue, `Bearer ${secret}`)) {
           return {
-            response: { status: 401, body: { ok: false, error: "Unauthorized" } },
+            response: {
+              status: 401,
+              body: { ok: false, error: "Unauthorized" },
+            },
           };
         }
       }

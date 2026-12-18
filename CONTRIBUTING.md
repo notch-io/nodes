@@ -32,7 +32,15 @@ notch nodes types /abs/path/to/nodes/<nodeName>
 Or import types from `@notch/node-api` when type-checking inside a workspace that has `@notch/node-api` linked:
 
 ```ts
-import type { Node, RunContext, TriggerContext, WebhookContext, Item, BinaryRef, Outputs } from "../notch-node";
+import type {
+  Node,
+  RunContext,
+  TriggerContext,
+  WebhookContext,
+  Item,
+  BinaryRef,
+  Outputs,
+} from "../notch-node";
 // or: import type { Node } from "@notch/node-api";
 ```
 
@@ -51,14 +59,14 @@ apiVersion: 1
 name: myNode
 version: 1.0.0
 description: Concise summary of what this node does.
-kind: action          # action | trigger | webhook
+kind: action # action | trigger | webhook
 inputs:
   - main
 outputs:
   - main
 params:
   targetPath:
-    type: path        # string | number | boolean | json | path | enum | record | string[]
+    type: path # string | number | boolean | json | path | enum | record | string[]
     required: true
     description: Absolute, @data/..., or @workflow/... path to process.
 runs:
@@ -71,9 +79,9 @@ Routers can declare static port arrays or dynamic ports derived from a parameter
 
 ```yaml
 outputs:
-  fromParam: cases    # Reads array parameter `cases` to create named output ports
+  fromParam: cases # Reads array parameter `cases` to create named output ports
   extra:
-    - fallback        # Always appends these static ports
+    - fallback # Always appends these static ports
 ```
 
 > **YAML gotcha:** Always quote `"true"` and `"false"` in `outputs:` (e.g., `if` node) so `Bun.YAML.parse` parses them as strings instead of booleans.

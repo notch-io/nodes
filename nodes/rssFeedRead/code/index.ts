@@ -12,14 +12,19 @@ function decodeXml(str: string): string {
 }
 
 function extractTag(block: string, tag: string): string {
-  const match = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i").exec(block);
+  const match = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i").exec(
+    block,
+  );
   return match?.[1] ? decodeXml(match[1]) : "";
 }
 
 const rssFeedReadNode: Node = {
   async run(ctx) {
     const url = await ctx.param<string>("url");
-    const limit = Math.max(1, Math.floor((await ctx.param<number>("limit")) ?? 20));
+    const limit = Math.max(
+      1,
+      Math.floor((await ctx.param<number>("limit")) ?? 20),
+    );
     const timeoutMs = (await ctx.param<number>("timeoutMs")) ?? 15000;
     const maxBytes = (await ctx.param<number>("maxBytes")) ?? 10 * 1024 * 1024;
 
@@ -29,7 +34,9 @@ const rssFeedReadNode: Node = {
     });
 
     if (!res.ok) {
-      const err = new Error(`RSS fetch failed: HTTP ${res.status}`) as NodeErrorLike;
+      const err = new Error(
+        `RSS fetch failed: HTTP ${res.status}`,
+      ) as NodeErrorLike;
       err.name = "NodeError";
       err.code = res.status;
       err.retryable = res.status === 429 || res.status >= 500;

@@ -40,7 +40,9 @@ function normalizeBinaryKeys(value: unknown): string[] {
       .map((entry) => entry.trim())
       .filter((entry) => entry.length > 0);
   }
-  throw createInputError("Attachment property list must be a string[] or comma-separated string");
+  throw createInputError(
+    "Attachment property list must be a string[] or comma-separated string",
+  );
 }
 
 async function resolveBinaryAttachments(
@@ -56,7 +58,9 @@ async function resolveBinaryAttachments(
   for (const key of keys) {
     const ref = binaryMap[key];
     if (!ref) {
-      throw createInputError(`Binary property "${key}" not found on input item`);
+      throw createInputError(
+        `Binary property "${key}" not found on input item`,
+      );
     }
     const content = await ctx.binary.read(ref);
     resolved.push({
@@ -78,7 +82,10 @@ function sanitizeHeaders(
   for (const [key, value] of Object.entries(headers)) {
     const safeKey = assertNoHeaderInjection(key, "header name").trim();
     if (!safeKey) continue;
-    sanitized[safeKey] = assertNoHeaderInjection(String(value), `header "${safeKey}"`);
+    sanitized[safeKey] = assertNoHeaderInjection(
+      String(value),
+      `header "${safeKey}"`,
+    );
   }
   return Object.keys(sanitized).length > 0 ? sanitized : undefined;
 }
@@ -93,8 +100,10 @@ const sendMailNode: Node = {
 
       const port = (await ctx.param<number>("port", index)) ?? 465;
       const secure = (await ctx.param<boolean>("secure", index)) ?? true;
-      const disableStartTls = (await ctx.param<boolean>("disableStartTls", index)) ?? false;
-      const requireTls = (await ctx.param<boolean>("requireTls", index)) ?? false;
+      const disableStartTls =
+        (await ctx.param<boolean>("disableStartTls", index)) ?? false;
+      const requireTls =
+        (await ctx.param<boolean>("requireTls", index)) ?? false;
       const user = await ctx.param<string>("user", index);
       const password = await ctx.param<string>("password", index);
       const clientHostName = await ctx.param<string>("clientHostName", index);
@@ -108,10 +117,15 @@ const sendMailNode: Node = {
       const to = parseAddressList(await ctx.param("to", index), "to");
       const cc = parseAddressList(await ctx.param("cc", index), "cc");
       const bcc = parseAddressList(await ctx.param("bcc", index), "bcc");
-      const replyTo = parseAddressList(await ctx.param("replyTo", index), "replyTo");
+      const replyTo = parseAddressList(
+        await ctx.param("replyTo", index),
+        "replyTo",
+      );
 
       if (to.length + cc.length + bcc.length === 0) {
-        throw createInputError("At least one recipient (to, cc, or bcc) is required");
+        throw createInputError(
+          "At least one recipient (to, cc, or bcc) is required",
+        );
       }
 
       const subject = assertNoHeaderInjection(
@@ -120,15 +134,21 @@ const sendMailNode: Node = {
       );
       const formatRaw = (await ctx.param<string>("format", index)) ?? "text";
       const format =
-        formatRaw === "html" || formatRaw === "both" ? formatRaw : ("text" as const);
+        formatRaw === "html" || formatRaw === "both"
+          ? formatRaw
+          : ("text" as const);
       const text = (await ctx.param<string>("text", index)) ?? "";
       const html = (await ctx.param<string>("html", index)) ?? "";
       const headers = sanitizeHeaders(
         await ctx.param<Record<string, string>>("headers", index),
       );
 
-      const attachmentKeys = normalizeBinaryKeys(await ctx.param("attachments", index));
-      const inlineKeys = normalizeBinaryKeys(await ctx.param("inlineAttachments", index));
+      const attachmentKeys = normalizeBinaryKeys(
+        await ctx.param("attachments", index),
+      );
+      const inlineKeys = normalizeBinaryKeys(
+        await ctx.param("inlineAttachments", index),
+      );
 
       const attachments = [
         ...(await resolveBinaryAttachments(ctx, item, attachmentKeys, false)),
@@ -140,7 +160,9 @@ const sendMailNode: Node = {
         to: to.map(toNodemailerAddress),
         ...(cc.length > 0 ? { cc: cc.map(toNodemailerAddress) } : {}),
         ...(bcc.length > 0 ? { bcc: bcc.map(toNodemailerAddress) } : {}),
-        ...(replyTo.length > 0 ? { replyTo: replyTo.map(toNodemailerAddress) } : {}),
+        ...(replyTo.length > 0
+          ? { replyTo: replyTo.map(toNodemailerAddress) }
+          : {}),
         subject,
         ...(format === "text" || format === "both" ? { text } : {}),
         ...(format === "html" || format === "both" ? { html } : {}),

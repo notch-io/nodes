@@ -65,7 +65,11 @@ function isRetryableNetworkError(err: unknown): boolean {
     return true;
   }
   const msg = err.message.toLowerCase();
-  return msg.includes("timed out") || msg.includes("connection closed") || msg.includes("eof");
+  return (
+    msg.includes("timed out") ||
+    msg.includes("connection closed") ||
+    msg.includes("eof")
+  );
 }
 
 function wrapSmtpError(err: unknown): NodeErrorLike {
@@ -83,7 +87,9 @@ function wrapSmtpError(err: unknown): NodeErrorLike {
   const code = responseCode ?? smtpErr?.code ?? "SMTP_ERROR";
 
   const isTransientSmtp =
-    typeof responseCode === "number" && responseCode >= 400 && responseCode < 500;
+    typeof responseCode === "number" &&
+    responseCode >= 400 &&
+    responseCode < 500;
   const retryable = isTransientSmtp || isRetryableNetworkError(err);
 
   return createSmtpError(message, code, retryable);
@@ -99,7 +105,11 @@ export async function sendSmtpMail(
   mailOptions: Mail.Options,
 ): Promise<SmtpSendResult> {
   if (config.signal?.aborted) {
-    throw createSmtpError("SMTP operation aborted before connect", "ABORT_ERR", false);
+    throw createSmtpError(
+      "SMTP operation aborted before connect",
+      "ABORT_ERR",
+      false,
+    );
   }
 
   const transportOptions: SMTPTransport.Options = {
@@ -149,7 +159,9 @@ export async function sendSmtpMail(
           new Promise<never>((_resolve, reject) => {
             onAbort = () => {
               transporter.close();
-              reject(createSmtpError("SMTP operation aborted", "ABORT_ERR", false));
+              reject(
+                createSmtpError("SMTP operation aborted", "ABORT_ERR", false),
+              );
             };
             config.signal?.addEventListener("abort", onAbort, { once: true });
           }),
@@ -157,18 +169,23 @@ export async function sendSmtpMail(
       : sendPromise);
 
     const rejectedErrors =
-      (info as unknown as { rejectedErrors?: NodemailerRejectedError[] }).rejectedErrors ?? [];
+      (info as unknown as { rejectedErrors?: NodemailerRejectedError[] })
+        .rejectedErrors ?? [];
 
     const accepted = info.accepted.map(extractAddressString);
-    const rejected: SmtpRejectedRecipient[] = info.rejected.map((entry, idx) => {
-      const recipient = extractAddressString(entry);
-      const matched =
-        rejectedErrors.find((err) => err.recipient === recipient) ?? rejectedErrors[idx];
-      return {
-        recipient,
-        response: matched?.response ?? matched?.message ?? "Recipient rejected",
-      };
-    });
+    const rejected: SmtpRejectedRecipient[] = info.rejected.map(
+      (entry, idx) => {
+        const recipient = extractAddressString(entry);
+        const matched =
+          rejectedErrors.find((err) => err.recipient === recipient) ??
+          rejectedErrors[idx];
+        return {
+          recipient,
+          response:
+            matched?.response ?? matched?.message ?? "Recipient rejected",
+        };
+      },
+    );
 
     return {
       messageId: info.messageId,
