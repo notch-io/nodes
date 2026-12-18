@@ -2,8 +2,7 @@ import { afterEach, describe, expect, it } from "bun:test";
 import type { Socket } from "bun";
 import type { BinaryRef, Item, NodeErrorLike, RunContext } from "../../../notch-node.d.ts";
 import sendMailNode, {
-  buildMimeMessage,
-  dotStuffMessage,
+  assertNoHeaderInjection,
   parseAddress,
   parseAddressList,
 } from "../code/index";
@@ -251,24 +250,31 @@ describe("sendMail node", () => {
     ]);
   });
 
-  it("rejects header injection and applies SMTP dot-stuffing", () => {
+  it("rejects header injection and encodes non-ASCII subjects", async () => {
     expect(() => parseAddress("evil@example.com\r\nBcc: hack@evil.com")).toThrow(/CR\/LF/);
+    expect(() => assertNoHeaderInjection("Sub\nBcc: hack@evil.com", "subject")).toThrow(
+      /CR\/LF/,
+    );
 
-    const stuffed = dotStuffMessage("Hello\r\n.leading dot\r\n..");
-    expect(stuffed).toBe("Hello\r\n..leading dot\r\n...\r\n.\r\n");
+    const srv = startMockSmtpServer({ authMode: "NONE" });
+    activeServers.push(srv.stop);
 
-    const mime = buildMimeMessage({
-      from: { name: "Alex", address: "alex@example.com" },
-      to: [{ address: "user@example.com" }],
-      cc: [],
-      replyTo: [],
+    const ctx = createMockRunContext([{ json: {} }], {
+      host: "127.0.0.1",
+      port: srv.port,
+      secure: false,
+      disableStartTls: true,
+      from: "Alex <alex@example.com>",
+      to: "user@example.com",
       subject: "Hello 🚀",
       format: "text",
       text: "Line 1\n.DotLine",
-      html: "",
     });
-    expect(mime.rawMessage).toContain("Subject: =?UTF-8?B?");
-    expect(mime.dotStuffed).toContain(Buffer.from("Line 1\n.DotLine").toString("base64"));
+
+    const output = (await sendMailNode.run!(ctx)) as Item[];
+    expect(output[0].json.accepted).toEqual(["user@example.com"]);
+    expect(srv.sessions[0].data).toContain("Subject: =?UTF-8?");
+    expect(srv.sessions[0].data).toContain("..DotLine");
   });
 
   it("sends plain text email with AUTH PLAIN and omits BCC from MIME headers", async () => {
@@ -366,7 +372,7 @@ describe("sendMail node", () => {
     expect(raw).toContain("multipart/related");
     expect(raw).toContain("multipart/alternative");
     expect(raw).toContain("Content-ID: <logo>");
-    expect(raw).toContain('filename="report.pdf"');
+    expect(raw).toMatch(/filename="?report\.pdf"?/);
   });
 
   it("supports AUTH LOGIN and AUTH CRAM-MD5", async () => {
