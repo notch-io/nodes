@@ -5,11 +5,11 @@
     "": {
       "name": "notch-nodes",
       "dependencies": {
-        "nodemailer": "^10.6.7",
+        "nodemailer": "10.6.7",
       },
       "devDependencies": {
-        "@types/bun": "^1.4.5",
-        "@types/nodemailer": "^8.0.2",
+        "@types/bun": "1.4.5",
+        "@types/nodemailer": "8.0.2",
       },
     },
   },
