@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, setSystemTime } from "bun:test";
 import scheduleNode, {
   getNextCronDate,
   parseCronExpression,
-} from "../code/index.ts";
+} from "../code/index";
 
 describe("schedule node (T-004, T-501)", () => {
   afterEach(() => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import codeNode from "../code/index.ts";
+import codeNode from "../code/index";
 
 describe("code node (T-501)", () => {
   it("delegates execution to ctx.runJavaScript and normalizes items", async () => {

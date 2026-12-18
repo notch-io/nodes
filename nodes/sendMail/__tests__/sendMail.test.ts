@@ -6,7 +6,7 @@ import sendMailNode, {
   dotStuffMessage,
   parseAddress,
   parseAddressList,
-} from "../code/index.ts";
+} from "../code/index";
 
 interface MockSmtpOptions {
   authMode?: "PLAIN" | "LOGIN" | "CRAM-MD5" | "NONE";

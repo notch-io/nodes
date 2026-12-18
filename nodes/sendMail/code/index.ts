@@ -10,8 +10,8 @@ import {
   parseAddress,
   parseAddressList,
   type MimeAttachment,
-} from "./MimeBuilder.ts";
-import { sendSmtpMail } from "./SmtpClient.ts";
+} from "./MimeBuilder";
+import { sendSmtpMail } from "./SmtpClient";
 
 export {
   assertNoHeaderInjection,
@@ -25,14 +25,14 @@ export {
   type MimeAttachment,
   type MimeMessageInput,
   type ParsedAddress,
-} from "./MimeBuilder.ts";
+} from "./MimeBuilder";
 export {
   sendSmtpMail,
   type SmtpConnectionConfig,
   type SmtpRejectedRecipient,
   type SmtpSendRequest,
   type SmtpSendResult,
-} from "./SmtpClient.ts";
+} from "./SmtpClient";
 
 function createInputError(message: string): NodeErrorLike {
   const err = new Error(message) as NodeErrorLike;
