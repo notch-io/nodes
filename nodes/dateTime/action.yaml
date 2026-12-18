@@ -1,0 +1,105 @@
+apiVersion: 1
+name: dateTime
+version: 1.0.0
+description: Formats, shifts, rounds, extracts, and compares dates and times using built-in Date and Intl APIs.
+kind: action
+inputs:
+  - main
+outputs:
+  - main
+params:
+  operation:
+    type: enum
+    options:
+      - getCurrentDate
+      - formatDate
+      - addToDate
+      - subtractFromDate
+      - getTimeBetweenDates
+      - roundDate
+      - extractDate
+    default: getCurrentDate
+    description: Date/time operation to perform.
+  date:
+    type: json
+    required: false
+    description: Input date (ISO string or Unix milliseconds) for date operations.
+  endDate:
+    type: json
+    required: false
+    description: Second date (ISO string or Unix milliseconds) for getTimeBetweenDates.
+  format:
+    type: enum
+    options:
+      - iso
+      - unixMs
+      - unixSeconds
+      - rfc2822
+      - custom
+    default: iso
+    description: Output format for getCurrentDate and formatDate.
+  customFormat:
+    type: string
+    required: false
+    default: YYYY-MM-DD HH:mm:ss
+    description: Token pattern (YYYY, MM, DD, HH, mm, ss, SSS) used when format is custom.
+  timezone:
+    type: string
+    required: false
+    description: Optional IANA timezone name (for example, UTC or America/New_York).
+  duration:
+    type: number
+    required: false
+    default: 1
+    description: Numeric amount to add or subtract in addToDate / subtractFromDate.
+  unit:
+    type: enum
+    options:
+      - milliseconds
+      - seconds
+      - minutes
+      - hours
+      - days
+      - weeks
+      - months
+      - years
+    default: days
+    description: Time unit for addToDate, subtractFromDate, and getTimeBetweenDates.
+  roundMode:
+    type: enum
+    options:
+      - startOf
+      - endOf
+    default: startOf
+    description: Round to the start or end of the specified roundUnit.
+  roundUnit:
+    type: enum
+    options:
+      - second
+      - minute
+      - hour
+      - day
+      - month
+      - year
+    default: day
+    description: Unit boundary for roundDate.
+  part:
+    type: enum
+    options:
+      - year
+      - month
+      - day
+      - hour
+      - minute
+      - second
+      - millisecond
+      - weekday
+    default: year
+    description: Date component to extract in extractDate.
+  outputFieldName:
+    type: string
+    required: false
+    default: date
+    description: Output JSON property name for the result.
+runs:
+  main: code/index.ts
