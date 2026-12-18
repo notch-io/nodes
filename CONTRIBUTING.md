@@ -182,13 +182,18 @@ Extends `BaseContext` with:
    ```bash
    notch nodes types /abs/path/to/nodes/<nodeName>
    ```
-2. **Run the node's own tests:**
+2. **Run tests, type-check, and format:**
    ```bash
-   # Tests live inside each node's __tests__ folder
+   # From the repository root
+   bun test
+   bun check
+   bun fmt
+
+   # Or run a single node's tests inside its __tests__ folder
    cd nodes/<nodeName>
    bun test
    ```
-   There is no repository-wide `runNodeConformance` suite across `nodes/`; only `nodes/code/__tests__/code.test.ts` and `nodes/schedule/__tests__/schedule.test.ts` exist.
+   There is no repository-wide `runNodeConformance` suite across `nodes/`; focused tests live inside each node's `__tests__/` folder (for example, `nodes/code/__tests__/code.test.ts` and `nodes/sendMail/__tests__/sendMail.test.ts`). Add automated tests only for important behavior that cannot be verified visually or manually, avoiding trivial one-step or boilerplate tests.
 3. **Validate with the `notch` CLI:**
    ```bash
    # Install your local node into ~/.notch/custom-nodes/
